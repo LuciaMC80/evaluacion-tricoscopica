@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evaluación tricoscópica</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0a6c78"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tricoscopia">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE clinical, sober, exact; same family as the Fototricograma DL4 app
+   IDEA the trichoscopy report form of the Atlas (short form) filled while looking through the dermatoscope
+   PICTURE the live 3-A algorithm route and ranked differential in the dark readout panel
+   COLOUR white / deep ink, clinical teal accent, warm red for alarm signs
+   TYPE Hanken Grotesk throughout
+   LAYOUT form left, sticky readout right; below 900px readout after the form with a slim sticky result bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111416);--ink:light-dark(#14181b,#e8ecee);--mut:light-dark(#5d666d,#9aa4ab);--line:light-dark(#dfe4e7,#2a3136);--soft:light-dark(#f3f6f7,#1a1f22);--acc:light-dark(#0a6c78,#4cc3cf);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--soft);border-radius:10px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0b1214);font-weight:600}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+label,.lab{font-size:13px;color:var(--mut);display:block}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hint{font-size:14px;color:var(--mut);margin:4px 0 8px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(28px,5vw,40px);font-weight:700}
+header p{margin:4px 0 0;color:var(--mut);font-size:15px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;gap:24px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) 380px}}
+.blk{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.blk>h2{font-size:20px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.blk>h2 small{font-size:13px;color:var(--mut);font-weight:500}
+.fields{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#0b1214);font-weight:600}
+.tg{display:flex;flex-wrap:wrap;gap:6px}
+.tg button{min-height:38px;font-size:15px;border-radius:999px}
+.tg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0b1214)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.zt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.zt button{font-weight:600}.zt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zt button span{font-weight:500;opacity:.7;margin-left:6px}
+.cg{margin:14px 0 4px}.cg h3{font-size:15px;color:var(--acc);margin-bottom:8px}.cg h3 span{color:var(--mut);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;border-radius:999px;font-size:15px;padding:0 12px;background:var(--bg);text-align:left}
+.chip.on{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0b1214);font-weight:600}
+.chip small{font-size:12px;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--mut);font-weight:600}
+.chip.on small{background:rgba(255,255,255,.25);color:inherit}
+.stage{position:relative;overflow:auto;max-height:70vh;background:#050505;border-radius:12px;min-height:220px;display:grid;place-items:center;margin-top:6px}
+.stage canvas{display:block;touch-action:manipulation;max-width:none;cursor:crosshair}
+.empty{color:#cfd6da;text-align:center;padding:36px 20px;max-width:48ch;font-size:15px}.empty b{color:#fff;font-size:17px}
+.file{position:relative;overflow:hidden;display:inline-flex}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.inl{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+input[type=range]{padding:0;min-height:44px;width:140px;accent-color:var(--acc);border:0}
+.scale{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-top:4px}.scale summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.il{display:grid;gap:4px 16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));font-size:14px;margin:8px 0}.il span b{color:var(--acc)}
+dialog{border:0;border-radius:14px;padding:16px;max-width:min(94vw,900px);background:var(--bg);color:var(--ink)}dialog img{max-width:100%;display:block;border-radius:8px}
+.seg.ph button[data-v=a][aria-pressed=true]{background:#16aef0;color:#04131b}.seg.ph button[data-v=te][aria-pressed=true]{background:#f07c16;color:#1b0d02}.seg[hidden]{display:none}
+.chk2{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);min-height:36px}.chk2 input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}.tiles div{background:var(--bg);padding:10px;display:grid;text-align:center}.tiles b{font-size:24px;font-variant-numeric:tabular-nums}.tiles span{font-size:13px;color:var(--mut)}
+.all{margin-top:8px}.all summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.rows div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.rows b{font-variant-numeric:tabular-nums;white-space:nowrap}.rows div.sub{border-bottom:0;padding:12px 0 2px;font-size:13px;font-weight:600;color:var(--acc)}
+.warn{font-size:14px;color:var(--bad);margin:6px 0}
+.info{position:sticky;bottom:0;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;min-height:44px;z-index:2}
+.info b{font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td input{min-height:38px;padding:4px 8px;text-align:right;font-variant-numeric:tabular-nums}
+td input.hi{border-color:var(--bad);border-width:2px}
+.scroll{overflow-x:auto}
+.crit{list-style:none;margin:10px 0 0;padding:0;font-size:15px}
+.crit li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.crit li span:last-child{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--acc);font-weight:700}.no{color:var(--mut)}.nd{color:var(--mut);opacity:.6}
+.ver{font-weight:600;margin:10px 0 0}
+.res{background:#14181b;color:#eef2f3;border-radius:22px;padding:20px;align-self:start}
+@media(min-width:900px){.res{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.res h2{font-size:26px;font-weight:600}
+.res .k{font-size:13px;color:#8b979d;margin:18px 0 6px}
+.top{background:#1f2529;border-radius:14px;padding:14px;margin-top:12px}
+.top b{display:block;font-size:clamp(24px,4vw,30px);line-height:1.1}
+.lv{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1px solid #333c41;color:#c8d1d5;display:inline-block}
+.l3{background:#3cc4cf;color:#071416;border-color:#3cc4cf}.l2{background:#173a3f;color:#eef2f3;border-color:#173a3f}
+.path{list-style:none;margin:0;padding:0 0 0 4px;font-size:15px}
+.path li{position:relative;padding:6px 0 6px 22px;border-left:2px solid #2f3a40}
+.path li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:#2f3a40}
+.path li.y::before{background:#3cc4cf}.path li.n::before{background:#14181b;border:2px solid #5d6a70;width:8px;height:8px}
+.path li i{font-style:normal;font-weight:700;margin-left:6px;color:#8b979d}.path li.y i{color:#3cc4cf}
+.path li.end{border-left-color:transparent;font-weight:700;font-size:17px;color:#fff}.path li.end::before{background:#3cc4cf;border-radius:3px}
+.dd{list-style:none;margin:0;padding:0}.dd>li{padding:10px 0;border-bottom:1px solid #2a3237}
+.dt{display:flex;justify-content:space-between;gap:10px;align-items:center}.dt b{font-size:16px}
+.dd ul{list-style:none;margin:6px 0 0;padding:0;font-size:14px;color:#c8d1d5}.dd ul li{padding:2px 0 2px 18px;position:relative}
+.dd ul li::before{position:absolute;left:0;font-weight:700}.fv::before{content:"+";color:#3cc4cf}.cn::before{content:"−";color:#ff9a8f}.nt{color:#8b979d}.nt::before{content:"·"}
+.res .warn{color:#ffb4aa;font-size:14px;margin:6px 0}
+.res button{background:#232a2e;border-color:#333c41;color:#eef2f3}.res button.pri{background:#3cc4cf;border-color:#3cc4cf;color:#071416}
+.acts{display:grid;gap:8px;margin-top:16px}
+.res textarea{background:#1f2529;color:#eef2f3;border-color:#333c41}
+.demo{font-size:13px;color:var(--mut);margin:10px 0 0}
+#mbar{display:none}
+@media(max-width:899px){#mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:#14181b;color:#eef2f3;padding:8px 16px;gap:10px;align-items:center;justify-content:space-between;font-size:15px}#mbar button{background:#3cc4cf;color:#071416;border:0;min-height:40px;font-weight:600}body{padding-bottom:64px}}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h3{font-size:18px;margin-bottom:6px}.card p{margin:4px 0;font-size:15px}
+.gl{display:grid;gap:12px}@media(min-width:760px){.gl{grid-template-columns:1fr 1fr}}
+.gi{border-bottom:1px solid var(--line);padding:10px 0}.gi b{font-size:16px}.gi p{margin:2px 0;font-size:15px;color:var(--mut)}.gi p.sn{color:var(--ink)}
+.cols{display:grid;gap:24px}@media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) 360px}}
+.vs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.big{font-size:clamp(48px,8vw,72px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:22px;border-radius:999px;background:var(--soft);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--acc)}
+.stack td{vertical-align:top}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band"><div class="wrap">
+  <div><h1>Evaluación tricoscópica</h1><p>Hallazgos por zona, algoritmo 3-A y diagnóstico diferencial razonado</p></div>
+  <nav><button data-tab="ev" aria-selected="true">Evaluar</button><button data-tab="vs" aria-selected="false">VSCAPSI</button><button data-tab="gl" aria-selected="false">Glosario</button><button data-tab="hi" aria-selected="false">Historial</button></nav>
+</div></header>
+<main>
+<section class="view band" id="v-ev"><div class="wrap grid">
+<div>
+  <div class="blk"><h2>Paciente y equipo <small id="demoTag"></small></h2>
+    <div class="fields">
+      <div><label for="pCode">Código paciente</label><input id="pCode" autocomplete="off" placeholder="p. ej. TR-0142"></div>
+      <div><label for="pDate">Fecha</label><input id="pDate" type="date"></div>
+      <div><label for="pAge">Edad</label><input id="pAge" type="number" min="0" max="110" inputmode="numeric"></div>
+      <div><label for="pSex">Sexo</label><select id="pSex"><option value="F">Mujer</option><option value="M">Varón</option></select></div>
+      <div><label for="pPh">Fototipo</label><select id="pPh"><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></div>
+      <div><label for="pDev">Equipo y aumento</label><select id="pDev"><option value="dl4">DermLite DL4 + iPhone (10×)</option><option value="hand">Dermatoscopio de mano (10×)</option><option value="v20">Videodermatoscopio 20×</option><option value="v70">Videodermatoscopio 70×</option><option value="oth">Otro</option></select></div>
+      <div><label for="pMode">Modo</label><select id="pMode"><option value="pol-s">Polarizada, en seco</option><option value="np-s">No polarizada, en seco</option><option value="np-i">No polarizada, con inmersión</option><option value="pol-i">Polarizada, con gel</option></select></div>
+    </div>
+  </div>
+  <div class="blk"><h2>1 · Clínica</h2>
+    <span class="lab">Patrón clínico (decide el algoritmo 3-A y las zonas)</span>
+    <div class="seg" id="pat" style="margin:4px 0 12px"><button data-v="dif">Difusa</button><button data-v="foc">Focal no cicatricial</button><button data-v="cic">Cicatricial</button><button data-v="inf">Inflamación / descamación</button><button data-v="tal">Alteración del tallo</button></div>
+    <span class="lab">Localización</span><div class="tg" id="loc" style="margin:4px 0 12px"></div>
+    <div class="fields">
+      <div><label for="cDur">Evolución</label><select id="cDur"><option value="">Sin indicar</option><option value="agu">Menos de 6 meses</option><option value="cro">Más de 6 meses</option></select></div>
+      <div><label for="cPull">Prueba de tracción</label><select id="cPull"><option value="">No realizada</option><option value="neg">Negativa (menos de 5 pelos)</option><option value="tel">Positiva, raíces telógenas</option><option value="dys">Positiva, raíces distróficas</option><option value="ana">Raíces anágenas con vainas</option></select></div>
+    </div>
+    <span class="lab" style="margin-top:12px">Síntomas y antecedentes</span><div class="tg" id="hx" style="margin-top:4px"></div>
+    <div style="margin-top:12px"><label for="cAnam">Anamnesis breve</label><textarea id="cAnam" rows="2" placeholder="Desde cuándo, tratamientos, analítica…"></textarea></div>
+  </div>
+  <div class="blk"><h2>2 · Hallazgos tricoscópicos <small>toca para marcar en la zona activa</small></h2>
+    <div class="zt" id="zones"></div>
+    <div id="imgCtl">
+    <div class="row" style="margin-top:0;align-items:end">
+      <span class="file"><button class="pri" tabindex="-1">Cargar foto de esta zona</button><input id="fImg" type="file" accept="image/*" aria-label="Cargar foto dermatoscópica de la zona activa"></span>
+      <button id="bDemoImg">Imagen de ejemplo</button>
+      <div style="flex:0 1 230px"><label for="pProt">Protocolo de captura</label><select id="pProt"><option value="sin">Sin rasurar (tricoscopia)</option><option value="ras">Rasurado (fototricograma)</option></select></div>
+      <div id="daysBox" style="flex:0 1 150px"><label for="pDays">Días desde el rapado</label><input id="pDays" type="number" min="0" step="1" inputmode="numeric"></div>
+    </div>
+    <div class="row">
+      <div class="seg" data-k="mode"><button data-v="roi" aria-pressed="false">Área</button><button data-v="mark" aria-pressed="true">Marcar</button><button data-v="meas" aria-pressed="false">Grosor</button><button data-v="len" aria-pressed="false">Longitud</button><button data-v="sign" aria-pressed="false">Signos</button><button data-v="cal" aria-pressed="false">Calibrar</button></div>
+      <div class="seg ph" data-k="phase"><button data-v="a" aria-pressed="true">Anágeno</button><button data-v="te" aria-pressed="false">Telógeno</button></div>
+      <div class="seg" data-k="thick"><button data-v="t" aria-pressed="true">Terminal</button><button data-v="v" aria-pressed="false">Vello</button></div>
+      <div class="seg" data-k="sign" id="signSeg" hidden><button data-v="ya" aria-pressed="true">Punto amarillo</button><button data-v="bd" aria-pressed="false">Punto negro</button><button data-v="ef" aria-pressed="false">Orificio vacío</button><button data-v="pp" aria-pressed="false">Peripilar</button><button data-v="ex" aria-pressed="false">Exclamación</button><button data-v="rd" aria-pressed="false">Punto rojo</button><button data-v="rg" aria-pressed="false">Recrecimiento</button></div>
+      <div class="seg" data-k="roiShape" id="shapeSeg" hidden><button data-v="circ" aria-pressed="true">Círculo</button><button data-v="rect" aria-pressed="false">Rectángulo</button></div>
+    </div>
+    </div>
+    <p class="hint" id="iHint"></p>
+    <div class="stage"><canvas id="cv" hidden></canvas><div class="empty" id="iEmpty"><b>Sin foto en esta zona</b><br>Carga la imagen del dermatoscopio sin recortar, con el mismo zoom que en la calibración. Cada zona tiene su foto. Las fotos se quedan en este dispositivo y no se guardan al cerrar la página.</div></div>
+    <div class="row"><span class="inl">Zoom <input id="zoom" type="range" min="1" max="4" step="0.25" value="1"></span><button id="bZoomIn" class="pri" hidden>Analizar sección a resolución completa</button><button id="bZoomOut" hidden>Volver a la imagen completa</button><button id="bUndo">Deshacer</button><button id="bClear">Borrar marcas</button><button id="bIImg">Imagen anotada</button><button id="bIDel">Quitar foto</button></div>
+    <div class="row"><span class="inl">Sensibilidad pelos <input id="sens" type="range" min="4" max="35" value="14"></span><button id="bDetect" class="pri">Análisis automático</button><span class="inl">Área fija (diámetro o lado) <input id="roiMm" type="number" min="0" step="0.5" inputmode="decimal" style="width:80px"> mm</span></div>
+    <div class="row tgv"><label class="chk2"><input type="checkbox" id="vU" checked>Unidades foliculares</label><label class="chk2"><input type="checkbox" id="vT">Color por grosor</label><label class="chk2"><input type="checkbox" id="vS" checked>Signos</label></div>
+    <div id="iStats"></div>
+    <details class="scale" id="scale"><summary>Escala y umbrales · <span id="calNow"></span></summary>
+      <div class="fields" style="padding-bottom:12px">
+        <div><label for="cMm">Distancia real entre los dos puntos de «Calibrar» (mm)</label><input id="cMm" type="number" min="0.1" step="0.5" value="5" inputmode="decimal"></div>
+        <div><label for="cField">o lado largo de la foto, en mm de piel</label><input id="cField" type="number" min="1" step="0.1" inputmode="decimal"></div>
+        <div style="align-self:end"><button class="pri" id="bCal" style="width:100%">Guardar escala</button></div>
+      </div>
+      <p class="hint">Fotografía una regla milimetrada con el DL4 acoplado y el mismo zoom del iPhone, cárgala, elige «Calibrar» y toca dos marcas separadas 5–10 mm. Si ya calibraste en el Fototricograma, copia aquí su «lado largo de la foto»: la escala usa la misma base. No recortes las fotos.</p>
+      <div class="fields" style="padding-bottom:12px">
+        <div><label for="sC1">Cortes vello / intermedio / terminal (µm)</label><input id="sC1" placeholder="30, 50"></div>
+        <div><label for="sHdd">Umbral de diversidad (µm)</label><input id="sHdd" type="number" min="20" max="100" inputmode="numeric"></div>
+        <div><label for="sFu">Distancia máxima en una unidad folicular (µm)</label><input id="sFu" type="number" min="30" max="400" inputmode="numeric"></div>
+        <div><label for="sRg">Longitud máxima de pelo en recrecimiento (mm)</label><input id="sRg" type="number" step="0.5" min="0.5" inputmode="decimal"></div>
+        <div><label for="sLen">Longitud mínima de anágeno, detección tras rapado (mm)</label><input id="sLen" type="number" step="0.05" min="0" inputmode="decimal"></div>
+        <div><label for="sKy">Contraste puntos amarillos (b*)</label><input id="sKy" type="number" step="1" min="2" inputmode="numeric"></div>
+        <div><label for="sKr">Contraste puntos rojos (a*)</label><input id="sKr" type="number" step="1" min="2" inputmode="numeric"></div>
+        <div><label for="sKs">Contraste escamas (L*)</label><input id="sKs" type="number" step="1" min="2" inputmode="numeric"></div>
+        <div><label for="sEry">Índice de eritema para grados 1, 2, 3</label><input id="sEry" placeholder="12, 16, 20"></div>
+        <div><label for="sSc">% de piel con escamas para grados 1, 2, 3</label><input id="sSc" placeholder="1, 5, 15"></div>
+        <div style="align-self:end"><button id="bCfg" style="width:100%">Guardar umbrales</button></div>
+      </div>
+      <p class="hint">Mismos valores de partida que el Fototricograma, sin validar: súbelos si la app marca de más y bájalos si se queda corta.</p>
+    </details>
+    <div class="row"><div style="flex:1 1 220px"><label for="fq">Buscar hallazgo</label><input id="fq" placeholder="coma, exclamación, amarillo…" autocomplete="off"></div><button id="bClrZ">Limpiar zona</button></div>
+    <div id="chips"></div>
+    <div class="info" id="info" aria-live="polite">Toca o pasa por encima de un hallazgo para ver su definición y en qué enfermedades aparece.</div>
+  </div>
+  <div class="blk" id="mBlk"><h2>3 · Medidas <small>opcional · alopecia difusa</small></h2>
+    <p class="hint">Normales en mujeres sanas (Atlas cap. 6): pelos finos (&lt;30 µm) hasta 20 %; unidades de un pelo &lt;35 % frontal, &lt;30 % occipital, &lt;40 % temporal; signo peripilar hasta ~15 % de unidades. Se marcan en rojo los valores fuera de rango.</p>
+    <div class="scroll"><table id="mTab"></table></div>
+    <div id="rak"></div>
+  </div>
+  <div class="blk"><h2>Conclusión del clínico</h2><label for="cCon">Diagnóstico o diferencial, actividad, plan</label><textarea id="cCon" rows="3"></textarea>
+    <div class="row"><button id="bNew">Nueva evaluación</button><button id="bDemo">Cargar caso de ejemplo</button></div>
+  </div>
+</div>
+<aside class="res" id="res" aria-live="polite">
+  <h2>Resultado</h2>
+  <div class="top"><span class="lab" style="color:#8b979d">Sospecha principal</span><b id="tName">—</b><div class="row" style="margin:8px 0 0"><span class="lv" id="tLv">—</span><span id="tAct" class="lv" hidden></span></div></div>
+  <p class="k" id="aHead">Algoritmo 3-A</p>
+  <ol class="path" id="path"></ol>
+  <p class="k">Diagnóstico diferencial</p>
+  <ol class="dd" id="dd"></ol>
+  <p class="k" id="bxH">Biopsia guiada</p><p id="bx" style="margin:0;font-size:15px;color:#c8d1d5"></p>
+  <div id="warn" style="margin-top:12px"></div>
+  <div class="acts"><button class="pri" id="bSave">Guardar evaluación</button><button id="bCopy">Copiar informe para la historia</button></div>
+  <textarea id="fallback" rows="8" hidden aria-label="Informe para copiar"></textarea>
+  <p style="font-size:13px;color:#8b979d;margin:14px 0 0">Apoyo a la decisión, no diagnóstico. Fuentes: Rudnicka, Olszewska, Rakowska, Atlas of Trichoscopy (2012); Tosti y Piraccini, Diagnosis and Treatment of Hair Disorders (2005); Miteva, Hair Pathology with Trichoscopic Correlations (2021).</p>
+</aside>
+</div></section>
+
+<section class="view band" id="v-vs" hidden><div class="wrap cols">
+<div>
+  <p class="hint" style="margin-top:0">Videodermoscopy Scalp Psoriasis Severity Index (Rossi 2011, Atlas cap. 40). En cada área: eritema 0–4, descamación 0–4 y patrones vasculares presentes (puntos rojos, asas, anillos globulares rojos: 0–3). Peso del área: izquierda 18 %, derecha 18 %, frontal 40 %, posterior 24 %. Rango 0–11; más útil en psoriasis moderada.</p>
+  <div class="vs" id="vsG"></div>
+</div>
+<div class="card" style="align-self:start"><span class="lab">VSCAPSI</span><div class="big" id="vsT">0,0</div><div id="vsB" style="margin-top:12px"></div><div class="row"><button id="vsCopy">Copiar VSCAPSI</button><button id="vsClr">Poner a cero</button></div></div>
+</div></section>
+
+<section class="view band" id="v-gl" hidden><div class="wrap">
+  <div class="row"><div style="flex:1 1 260px"><label for="gq">Buscar en el glosario</label><input id="gq" autocomplete="off" placeholder="hallazgo o enfermedad"></div><div class="seg" id="gMode"><button data-v="f" aria-pressed="true">Hallazgos</button><button data-v="e" aria-pressed="false">Enfermedades</button></div></div>
+  <div id="gOut"></div>
+</div></section>
+
+<section class="view band" id="v-hi" hidden><div class="wrap">
+  <div class="row"><div style="flex:1 1 260px"><label for="hq">Filtrar por código de paciente</label><input id="hq" autocomplete="off"></div></div>
+  <div id="hOut"></div>
+  <div class="card" style="margin-top:24px"><h3>Copia de seguridad</h3><p class="hint">Los datos viven solo en este navegador. Copia el texto y guárdalo; para restaurar, pégalo abajo e importa.</p>
+    <div class="row"><button id="bBack">Copiar copia de seguridad</button><button id="bImp">Importar texto pegado</button></div><textarea id="impTxt" rows="3" placeholder="Pega aquí una copia de seguridad"></textarea></div>
+</div></section>
+</main>
+<div id="mbar"><span id="mTxt">—</span><button id="mGo">Ver resultado</button></div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><p style="margin:0 0 10px">Mantén pulsada la imagen (o clic derecho) para guardarla.</p><img id="dImg" alt="Imagen anotada"><div class="row"><button id="dClose">Cerrar</button></div></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const fx=(v,d=0)=>v==null||!isFinite(v)?'—':v.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let tt;function msg(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),3000)}
+
+/* ---------- knowledge base (Atlas of Trichoscopy; Miteva 2021; Tosti & Piraccini 2005) ---------- */
+const CATS=[['tal','Tallos pilosos'],['ori','Orificios foliculares y puntos'],['sup','Superficie perifolicular e interfolicular'],['vas','Vasos']];
+const FD=[
+['het','tal','Heterogeneidad del grosor','Tallos de distinto grosor; más del 20 % de pelos finos indica miniaturización.'],
+['vlo','tal','Vellos aumentados','Pelos cortos, finos (<30 µm) e hipopigmentados en exceso.'],
+['single','tal','Predominio de unidades de un pelo','Más del 35 % frontal, 30 % occipital o 40 % temporal de unidades con un solo pelo.'],
+['urh','tal','Pelos cortos en recrecimiento','Pelos cortos erectos, sanos, de punta afilada: recrecimiento activo.'],
+['ex','tal','Pelos en signo de exclamación','Pelo roto con el extremo distal más grueso y oscuro que el proximal, afilado.'],
+['tap','tal','Pelos afilados (cónicos)','Pelo largo que se estrecha progresivamente hacia su emergencia.'],
+['bk','tal','Pelos rotos','Tallos cortados transversalmente cerca de la superficie.'],
+['brk','tal','Rotos a distintas longitudes','Pelos rotos de forma irregular a alturas diferentes en la misma zona.'],
+['coil','tal','Pelos enrollados','Restos rotos que se enroscan irregularmente sobre sí mismos.'],
+['flame','tal','Pelos en llama','Restos proximales ondulados y semitranslúcidos de un anágeno arrancado.'],
+['tulip','tal','Pelos en tulipán','Pelo corto con el extremo distal oscuro en forma de tulipán (fractura oblicua).'],
+['vsign','tal','Signo en V','Dos pelos de una misma unidad rotos a la misma altura formando una V.'],
+['powder','tal','Polvo de pelo','Restos de tallo triturado, como pelo espolvoreado sobre el orificio.'],
+['split','tal','Pelos cortos con puntas abiertas','Tricoptilosis en pelos cortos.'],
+['broom','tal','Pelos en escoba','Tallo único que se divide en 2–3 en la superficie, con puntas abiertas.'],
+['comma','tal','Pelos en coma','Tallos cortos curvados en C, de pigmento homogéneo.'],
+['cork','tal','Pelos en sacacorchos','Tallos cortos retorcidos en espiral.'],
+['morse','tal','Pelos en código Morse','Tallos con bandas claras transversales, como interrumpidos.'],
+['zig','tal','Pelos en zigzag','Tallos que cambian de dirección en ángulo agudo.'],
+['blk','tal','Pelos en bloque o en i','Tallos cortos de corte recto (bloque) o con el extremo distal brillante (i).'],
+['pig','tal','Pelos en cola de cerdo','Vellos en recrecimiento enrollados en círculo u óvalo.'],
+['monl','tal','Constricciones de Pohl-Pinkus','Estrechamientos irregulares adquiridos del tallo (pelos tipo monilethrix).'],
+['mon','tal','Monilethrix','Nudos elípticos regulares separados por constricciones: pelo arrosariado.'],
+['tn','tal','Tricorrexis nodosa','Nódulos claros con fibras abiertas, como dos escobas encajadas.'],
+['ti','tal','Pelo en bambú o en tee de golf','Invaginación del tallo (tricorrexis invaginata).'],
+['pt','tal','Pili torti','Tallo aplanado y torsionado 180° sobre su eje.'],
+['pa','tal','Pili annulati','Bandas claras y oscuras alternas a lo largo del tallo.'],
+['t6','tal','Penachos de 6 o más pelos','Muchos pelos que salen de un mismo orificio dilatado.'],
+['t24','tal','Minipenachos de 2–4 pelos','Pocos pelos agrupados en un orificio, rodeados de fibrosis.'],
+['hcast','tal','Cilindros deslizables','Vainas blancas que rodean el tallo y se desplazan a lo largo de él.'],
+['novel','tal','Sin vellos en la línea de implantación','Pérdida del vello en la línea frontotemporal.'],
+['fringe','tal','Signo del flequillo','Vellos residuales que marcan la línea de implantación original.'],
+['bulb','tal','Bulbos anágenos visibles','Bulbos visibles a través de una piel atrófica.'],
+['yd','ori','Puntos amarillos regulares','Tapones queratosebáceos pequeños o medianos, distribuidos regularmente.'],
+['ydi','ori','Puntos amarillos irregulares (sebáceos)','Distribución irregular, sobre todo frontal; pueden contener vellos.'],
+['ydb','ori','Puntos amarillos grandes (tapones)','Escasos, grandes, amarillo oscuro o marrón: tapones queratósicos.'],
+['yd3','ori','Puntos amarillos 3D (pompa de jabón)','Grandes, de doble borde, sobre pelos distróficos oscuros.'],
+['yds','ori','Punto amarillo con vasos finos','Punto amarillo con vasos arborizantes finos encima («araña roja»).'],
+['ydp','ori','Puntos amarillos con pimienta negra','Restos pigmentados dentro de orificios amarillos.'],
+['bd','ori','Puntos negros','Restos de tallo roto o destruido a la altura del orificio.'],
+['rd','ori','Puntos rojos foliculares','Puntos rojos concéntricos alrededor de los orificios.'],
+['wdf','ori','Puntos blancos fibróticos','Grandes, irregulares, tienden a confluir; sustituyen orificios.'],
+['wdp','ori','Puntos blancos en cabeza de alfiler','Pequeños y regulares; normales en fototipos IV–VI y piel fotoexpuesta.'],
+['emp','ori','Orificios vacíos','Orificios foliculares sin tallo.'],
+['nofo','ori','Pérdida de orificios foliculares','Zonas sin aberturas foliculares visibles.'],
+['bgt','ori','Puntos gris-azulados en diana','Alrededor de los orificios, en fototipos oscuros.'],
+['bgs','ori','Puntos gris-azulados moteados','Dispersos entre los orificios.'],
+['pus','ori','Pústulas foliculares','Pústulas amarillas centradas en el folículo.'],
+['peri','sup','Signo peripilar','Halo marrón de ~1 mm alrededor del orificio; normal hasta ~15 % de unidades.'],
+['hon','sup','Pigmentación en panal','Red marrón en panal; habitual en piel fotoexpuesta y fototipos oscuros.'],
+['hgw','sup','Halo peripilar blanco-grisáceo','Halo liso blanco-gris alrededor de 1–2 pelos.'],
+['hhy','sup','Halo peripilar hipopigmentado','Halo claro alrededor de pelos únicos en la línea de implantación.'],
+['ivo','sup','Fondo marfil sin orificios','Área homogénea marfil o beige, sin aberturas foliculares.'],
+['wa','sup','Áreas blancas','Áreas blancas o porcelana sin orificios: fibrosis.'],
+['mra','sup','Áreas rojo lechoso','Rosa lechoso, «helado de fresa»: fibrosis temprana.'],
+['vio','sup','Áreas violáceas','Coloración violácea interfolicular.'],
+['ya','sup','Áreas amarillas sin estructura','Amarillo o violáceo difuso sobre inflamación dérmica.'],
+['brs','sup','Pigmentación marrón dispersa','Manchas marrones irregulares interfoliculares.'],
+['tub','sup','Descamación perifolicular tubular','Escama que envuelve los 2–3 mm proximales del tallo (cilindros peripilares).'],
+['pfs','sup','Descamación perifolicular leve','Escama fina blanca alrededor de los orificios.'],
+['col','sup','Escama amarilla en collarete','Escama amarillenta tubular en la base de los penachos.'],
+['sw','sup','Descamación difusa blanca','Escamas blancas interfoliculares grandes.'],
+['sy','sup','Descamación difusa amarillenta','Escama grasienta amarilla; se ve mejor en seco.'],
+['asb','sup','Escama asbestoide','Escama compacta que engloba las porciones proximales de los tallos.'],
+['exu','sup','Exudado o costras amarillas','Exudado amarillo o amarillo-rojizo, costras.'],
+['sta','sup','Patrón en estallido','Pliegues de hiperplasia epidérmica radiales alrededor del penacho.'],
+['cle','sup','Hendiduras con pelos emergentes','Pliegues cutáneos de los que salen varios pelos.'],
+['ery','sup','Eritema','Fondo eritematoso difuso o perifolicular.'],
+['fav','sup','Áreas amarillas amorfas (favus)','Material amarillo amorfo y áreas céreas perifoliculares.'],
+['bwv','sup','Velo azul-blanquecino','Hiperqueratosis con incontinencia pigmentaria, en piel oscura.'],
+['vdot','vas','Vasos puntiformes','Puntos rojos diminutos; normales en la zona frontal.'],
+['varf','vas','Arborizantes finos','Normales en occipital y temporal; abundantes e irregulares en dermatitis seborreica.'],
+['varg','vas','Arborizantes gruesos','Más gruesos que los tallos (prueba vaso-pelo).'],
+['vglo','vas','Glomerulares o puntos y glóbulos rojos','Vasos enrollados; a bajo aumento, puntos y glóbulos rojos en anillos o líneas.'],
+['vhp','vas','Asas finas','Asas pequeñas; normales en la zona frontal.'],
+['vla','vas','Vasos lineales alargados perifoliculares','Asas alargadas junto al folículo, con el extremo cerrado hacia la unidad.'],
+['vcon','vas','Vasos perifoliculares concéntricos','Vasos dispuestos en anillo alrededor del orificio.'],
+['vhal','vas','Vasos puntiformes con halo blanco','Punto vascular rodeado de un halo blanquecino.'],
+['vcom','vas','Vasos en coma','Vasos curvos sin ramificar.'],
+['vext','vas','Extravasaciones','Hemorragias puntiformes redondeadas.'],
+['vnet','vas','Red vascular','Plexo superficial visible por atrofia.'],
+['vcro','vas','Vasos en corona','Vasos en la periferia de una pápula, dirigidos al centro.'],
+['vmon','vas','Vasos grandes polimorfos','Vasos dilatados e irregulares.']
+].map(([id,c,l,d])=>({id,c,l,d}));
+const FL=Object.fromEntries(FD.map(f=>[f.id,f]));
+const QL={thin:'más del 20 % de pelos finos en frontal',fu1:'unidades de un pelo frontal/occipital ≥ 2:1',rak:'cumple los criterios de Rakowska',fron:'predominio frontal de la miniaturización',regrow:'más del 5 % de pelos en recrecimiento en todas las zonas'};
+const P=(s)=>s.trim().split(/\s+/).map(t=>{const[a,b]=t.split(':');return[a,+b]});
+const ENT=[
+{id:'aga',n:'Alopecia androgenética',p:['dif'],w:P('het:3 vlo:2 single:2 ydi:2 peri:2 hon:1 emp:1 ex:-2 bd:-1 nofo:-2 tub:-1'),q:[['thin',2],['fu1',2],['rak',3],['fron',2]],bx:'Solo si hay placas sin pelo pequeñas (<0,5 cm) en una AGA antigua: descartar alopecia fibrosante en patrón.',src:'Atlas cap. 17 y 40; Miteva cap. 11',nt:'Coexiste a menudo con el efluvio telógeno; es tan frecuente que puede enmascarar otra alopecia.'},
+{id:'te',n:'Efluvio telógeno',p:['dif'],w:P('urh:2 single:1 emp:2 peri:1 het:-2 vlo:-1 ex:-2 bd:-1'),q:[['regrow',3],['thin',-2]],act:{r:['urh']},src:'Atlas cap. 18; Tosti cap. 2; Miteva cap. 10',nt:'La tricoscopia no es diagnóstica: se apoya en la falta de signos de otras enfermedades.'},
+{id:'aai',n:'Alopecia areata incógnita',p:['dif'],w:P('yd:2 urh:2 ex:-1 het:-1'),bx:'Puntos amarillos y pelos en recrecimiento.',src:'Miteva cap. 9',nt:'Caída difusa aguda, tracción con raíces telógenas tempranas; sin pelos distróficos.'},
+{id:'aa',n:'Alopecia areata',p:['foc','dif'],w:P('ex:3 tap:2 bd:2 yd:2 bk:1 monl:2 pig:2 tn:1 zig:1 vlo:1 urh:1 nofo:-3 comma:-2 cork:-2 morse:-2 flame:-1 vsign:-1 tulip:-1 tub:-2'),act:{a:['ex','bd','bk','monl','tn','tap'],r:['urh','pig'],i:['yd']},bx:'Puntos amarillos, pelos en exclamación o distróficos.',src:'Atlas cap. 16 y 41; Miteva cap. 8',nt:'Actividad: puntos negros, pelos en exclamación, rotos, tipo monilethrix y tricorrexis nodosa. Inactiva: puntos amarillos regulares.'},
+{id:'ttm',n:'Tricotilomanía',p:['foc'],w:P('brk:3 flame:3 tulip:3 vsign:3 powder:3 coil:3 ydp:2 split:2 bk:1 bd:1 ex:1 urh:1 pig:-1 comma:-2 cork:-2'),act:{a:['brk','flame','tulip','vsign','powder','coil']},bx:'Pelos rotos: en llama, tulipán, polvo de pelo, signo en V o enrollados.',src:'Atlas cap. 20 (tabla 20.1); Miteva cap. 12',nt:'Respeta a menudo la zona occipital media; los pelos en cola de cerdo orientan más a alopecia areata.'},
+{id:'tin',n:'Tiña de la cabeza',p:['foc','cic'],w:P('comma:3 cork:3 morse:3 fav:3 zig:2 blk:2 bd:1 bk:1 vla:1 pus:1 exu:1 sw:1'),act:{a:['comma','cork','morse']},bx:'Pelos en coma, rotos o en sacacorchos; confirmar con micología.',src:'Atlas cap. 29; Miteva cap. 28',nt:'Los pelos en coma y en sacacorchos desaparecen con el tratamiento eficaz.'},
+{id:'tra',n:'Alopecia por tracción',p:['foc','cic'],w:P('hcast:3 fringe:3 bk:1 bd:1 flame:1 yd:1 pus:1 vlo:1 nofo:1'),act:{a:['hcast','bk'],i:['nofo','fringe']},bx:'Pelos rotos en la fase aguda.',src:'Atlas cap. 20; Miteva cap. 17',nt:'Los cilindros deslizables indican tracción en curso; en la fase crónica predominan vellos y pérdida de orificios.'},
+{id:'ae',n:'Efluvio anágeno',p:['dif'],w:P('monl:2 bd:2 bk:1 ex:1'),src:'Atlas cap. 19; Tosti cap. 2',nt:'Tracción con raíces distróficas y marca de Pohl-Pinkus.'},
+{id:'lsc',n:'Liquen simple crónico',p:['foc'],w:P('broom:3 split:1 bk:1 vdot:1'),src:'Miteva cap. 12',nt:'Tricoteiromanía por rascado o frotamiento; vasos puntiformes en remolino.'},
+{id:'lpp',n:'Liquen plano pilar',p:['cic'],w:P('tub:3 pfs:2 vla:2 vio:2 t24:2 hcast:1 wdf:2 mra:1 wa:1 nofo:2 bgt:2 ery:1 yd3:-2 varg:-1 t6:-1'),act:{a:['tub','pfs','vla','vio','ery'],i:['wdf','wa','mra']},bx:'Pelos aislados o agrupados con cilindros peripilares, en el borde activo.',src:'Atlas cap. 21; Miteva cap. 13',nt:'Activo: descamación tubular, vasos alargados, áreas violáceas. Inactivo: puntos blancos fibróticos, áreas blancas o rojo lechoso.'},
+{id:'ffa',n:'Alopecia frontal fibrosante',p:['cic'],w:P('ivo:3 novel:3 hhy:2 vnet:2 pfs:2 tub:1 nofo:2 single:1 ery:1 t24:-1 t6:-2'),act:{a:['pfs','tub','ery']},bx:'Pelos únicos con cilindros o halo hipopigmentado; en zona preauricular, emergencias translúcidas.',src:'Atlas cap. 22; Miteva cap. 14',nt:'Cejas: puntos rojos al inicio, grises más tarde. Faltan los penachos del liquen plano pilar.'},
+{id:'fapd',n:'Alopecia fibrosante en patrón',p:['dif','cic'],w:P('tub:2 het:2 t24:2 pfs:1 ery:1 nofo:1'),bx:'Pelos con cilindros peripilares dentro del área de aclaramiento.',src:'Miteva cap. 15',nt:'Liquen plano pilar sobre un patrón androgenético; necesita biopsia.'},
+{id:'dle',n:'Lupus eritematoso discoide',p:['cic','foc'],w:P('rd:3 varg:3 ydb:3 yds:3 bgs:3 brs:2 bwv:2 vmon:2 sw:1 mra:1 wa:1 nofo:1'),act:{a:['varg','ydb','rd','sw','brs'],i:['nofo','wa','mra']},bx:'Tapones queratósicos, puntos rojos foliculares o puntos gris-azulados moteados.',src:'Atlas cap. 23; Miteva cap. 16',nt:'Los vasos arborizantes gruesos también aparecen en el carcinoma basocelular.'},
+{id:'fd',n:'Foliculitis decalvante',p:['cic'],w:P('t6:3 col:3 sta:3 pus:2 exu:2 vcon:2 vla:1 mra:1 wa:1 nofo:1'),act:{a:['t6','pus','col','exu','sta','vcon'],i:['mra','wa']},bx:'Penachos de 6 o más pelos rodeados de escama blanco-amarillenta.',src:'Atlas cap. 24; Miteva cap. 19',nt:'Vértex y occipital. Con rasgos de liquen plano pilar: espectro fenotípico FD-LPP.'},
+{id:'dc',n:'Celulitis disecante',p:['cic','foc'],w:P('yd3:3 ya:3 vhal:3 cle:3 bd:1 t6:1 pus:1 exu:1'),bx:'Puntos amarillos 3D y pelos rotos.',src:'Atlas cap. 25; Miteva cap. 20',nt:'Al principio la alopecia no es cicatricial y puede recuperarse con tratamiento.'},
+{id:'ccca',n:'Alopecia cicatricial centrífuga central',p:['cic','dif'],w:P('hgw:3 wdp:1 hon:1 het:1 wa:1 bk:1 t24:1 tub:-2'),bx:'Uno o dos pelos rodeados de halo blanco-gris.',src:'Miteva cap. 18',nt:'El halo peripilar blanco-gris es el signo más sensible y específico; no hay cilindros peripilares.'},
+{id:'ppb',n:'Pseudopelada de Brocq',p:['cic'],w:P('wa:2 nofo:2 ery:-1 tub:-2 pfs:-1 varg:-2 pus:-2 yd3:-2 t6:-1'),src:'Atlas cap. 26',nt:'Diagnóstico de exclusión: áreas blancas lisas sin signos de otras alopecias cicatriciales.'},
+{id:'akn',n:'Acné queloideo de la nuca',p:['cic','foc'],w:P('vcro:2 pus:2 wa:1 t24:1 wdp:1 bk:1 tub:1'),src:'Miteva cap. 22',nt:'Pápulas foliculares rosadas con vasos en corona; después áreas blancas y penachos en el margen.'},
+{id:'epds',n:'Dermatosis pustulosa erosiva',p:['cic'],w:P('bulb:3 exu:2 pt:1 t24:1 nofo:1 vmon:1'),src:'Miteva cap. 21',nt:'Piel atrófica y fotodañada del anciano; el bulbo visible es lo más característico.'},
+{id:'pso',n:'Psoriasis del cuero cabelludo',p:['inf','foc'],w:P('vglo:3 sw:2 vext:2 ery:1 vhp:1 sy:-1'),act:{a:['vext','vglo']},src:'Atlas cap. 31 y 40; Miteva cap. 23',nt:'Cuantifícala con VSCAPSI. Excluir enfermedad de Bowen en lesiones pequeñas en piel fotodañada.'},
+{id:'sd',n:'Dermatitis seborreica',p:['inf'],w:P('sy:3 varf:1 vcom:1 ery:1 asb:1 vglo:-2'),src:'Atlas cap. 30; Miteva cap. 24',nt:'Sin puntos ni glóbulos rojos: los vasos son arborizantes finos y desordenados.'},
+{id:'mon',n:'Monilethrix',p:['tal'],w:P('mon:3 bd:1'),src:'Atlas cap. 8',nt:'Diferenciar de las constricciones de Pohl-Pinkus adquiridas.'},
+{id:'tnd',n:'Tricorrexis nodosa',p:['tal'],w:P('tn:3'),src:'Atlas cap. 10',nt:'Suele ser adquirida por daño físico o químico; también aparece en alopecia areata activa.'},
+{id:'tiv',n:'Tricorrexis invaginata (Netherton)',p:['tal'],w:P('ti:3'),src:'Atlas cap. 9',nt:'Buscar también en cejas.'},
+{id:'ptt',n:'Pili torti',p:['tal'],w:P('pt:3'),src:'Atlas cap. 11',nt:'Puede ser congénito o adquirido (también en alopecias cicatriciales).'},
+{id:'pan',n:'Pili annulati',p:['tal'],w:P('pa:3'),src:'Atlas cap. 12',nt:'Las bandas claras son alteraciones de la médula; no hay fragilidad.'}
+];
+const EN=Object.fromEntries(ENT.map(e=>[e.id,e]));
+const LOC=[['lin','Línea frontotemporal'],['fro','Frontal'],['vtx','Vértex'],['par','Parietal'],['tem','Temporal'],['occ','Occipital o nuca'],['cej','Cejas'],['all','Todo el cuero cabelludo']];
+const HX=[['pru','Prurito, ardor o dolor'],['bru','Inicio brusco con caída abundante'],['trig','Desencadenante 2–3 meses antes'],['trac','Peinados de tracción'],['pull','Refiere arrancarse el pelo'],['chemo','Quimioterapia'],['pap','Pápulas faciales'],['pus','Pústulas o nódulos'],['sun','Piel fotodañada'],['bio','Anti-TNF o anti-IL-17'],['cont','Contacto con tiña o animales']];
+const has=(a,k)=>(a||[]).includes(k);
+const CR=[
+['tra',3,'peinados de tracción',s=>has(s.hx,'trac')],['ae',4,'quimioterapia',s=>has(s.hx,'chemo')],['te',2,'desencadenante 2–3 meses antes',s=>has(s.hx,'trig')],
+['te',1,'inicio brusco',s=>has(s.hx,'bru')],['aai',1,'inicio brusco',s=>has(s.hx,'bru')],['ffa',3,'cejas afectadas',s=>has(s.loc,'cej')],['ffa',2,'pápulas faciales',s=>has(s.hx,'pap')],
+['ffa',2,'línea frontotemporal',s=>has(s.loc,'lin')],['tra',1,'línea frontotemporal',s=>has(s.loc,'lin')],['ffa',1,'mujer de 50 años o más',s=>s.sex==='F'&&+s.age>=50],
+['fd',1,'pústulas o nódulos',s=>has(s.hx,'pus')],['dc',1,'pústulas o nódulos',s=>has(s.hx,'pus')],['akn',1,'pústulas o pápulas',s=>has(s.hx,'pus')],['tin',1,'pústulas o querion',s=>has(s.hx,'pus')],
+['dc',1,'vértex u occipital',s=>has(s.loc,'vtx')||has(s.loc,'occ')],['fd',1,'vértex u occipital',s=>has(s.loc,'vtx')||has(s.loc,'occ')],['akn',2,'occipital o nuca',s=>has(s.loc,'occ')],
+['akn',1,'varón',s=>s.sex==='M'],['akn',1,'fototipo V–VI',s=>ph(s)>=5],['ccca',1,'vértex',s=>has(s.loc,'vtx')],['ccca',2,'fototipo V–VI',s=>ph(s)>=5],['tra',1,'fototipo V–VI',s=>ph(s)>=5],
+['epds',2,'piel fotodañada a partir de 60 años',s=>has(s.hx,'sun')&&+s.age>=60],['tin',2,'edad infantil',s=>s.age!==''&&+s.age<14],['tin',2,'contacto con tiña o animales',s=>has(s.hx,'cont')],
+['ttm',1,'infancia o adolescencia',s=>s.age!==''&&+s.age<18],['ttm',3,'refiere arrancarse el pelo',s=>has(s.hx,'pull')],
+['te',2,'tracción positiva con raíces telógenas',s=>s.pull==='tel'],['aai',2,'tracción positiva con raíces telógenas',s=>s.pull==='tel'],
+['aa',1,'tracción con raíces distróficas',s=>s.pull==='dys'],['ae',2,'tracción con raíces distróficas',s=>s.pull==='dys'],
+['lpp',1,'raíces anágenas con vainas',s=>s.pull==='ana'],['fd',1,'raíces anágenas con vainas',s=>s.pull==='ana'],['dle',1,'raíces anágenas con vainas',s=>s.pull==='ana'],
+['ttm',1,'tracción negativa',s=>s.pull==='neg'],['te',-1,'tracción negativa',s=>s.pull==='neg'],['pso',1,'tratamiento biológico',s=>has(s.hx,'bio')],['aa',1,'tratamiento biológico (reacción psoriasiforme tipo areata)',s=>has(s.hx,'bio')],
+['aga',1,'afectación frontal o del vértex',s=>has(s.loc,'fro')||has(s.loc,'vtx')],['te',1,'aclaramiento temporal o de todo el cuero',s=>has(s.loc,'tem')||has(s.loc,'all')],
+['lpp',1,'prurito o ardor',s=>has(s.hx,'pru')],['fd',1,'dolor o prurito',s=>has(s.hx,'pru')],['pso',1,'prurito',s=>has(s.hx,'pru')],['sd',1,'prurito',s=>has(s.hx,'pru')]
+];
+function ph(s){return['I','II','III','IV','V','VI'].indexOf(s.ph)+1}
+const ZN={dif:['Frontal','Occipital','Temporal'],foc:['Placa','Margen','Zona sana'],cic:['Placa','Margen','Zona sana'],inf:['Zona afectada','Zona sana'],tal:['Zona afectada']};
+const ZA={Frontal:'F',Occipital:'O',Temporal:'T',Placa:'P',Margen:'M','Zona sana':'S','Zona afectada':'A'};
+const MP=[['thick','Grosor medio (µm)'],['thin','Pelos finos <30 µm (%)'],['vel','Vellos (%)'],['fu1','Unidades de 1 pelo (%)'],['peri','Unidades con signo peripilar (%)'],['yd','Puntos amarillos en 4 campos'],['rg','Pelos en recrecimiento (%)']];
+const FU1N={Frontal:35,Occipital:30,Temporal:40};
+const PATN={dif:'alopecia difusa',foc:'alopecia focal no cicatricial',cic:'alopecia cicatricial',inf:'inflamación o descamación del cuero cabelludo',tal:'alteración del tallo'};
+const LVL=['Sin apoyo','Baja','Moderada','Alta'];
+
+/* ---------- state ---------- */
+const blank=()=>({code:'',date:today(),age:'',sex:'F',ph:'III',dev:'dl4',mode:'pol-s',pat:'dif',loc:[],dur:'',pull:'',hx:[],anam:'',con:'',zone:'Frontal',F:{},M:{},demo:false});
+const DEMO=()=>({...blank(),code:'Ejemplo',age:'46',sex:'F',ph:'III',pat:'dif',loc:['fro','vtx'],dur:'cro',pull:'neg',anam:'Aclaramiento frontal progresivo desde hace 3 años; ferritina 42 ng/ml.',zone:'Frontal',
+  F:{Frontal:['het','vlo','single','ydi','peri','vdot'],Occipital:['varf'],Temporal:['single']},M:{Frontal:{thick:52,thin:31,vel:14,fu1:52,peri:24,yd:9,rg:3},Occipital:{thick:66,thin:8,vel:4,fu1:22,peri:6,yd:1,rg:2}},demo:true});
+let S=LS.get('trc_cur',null)||DEMO();
+let hist=LS.get('trc_hist',[]);
+window.claude?.hot?.snapshot?.(()=>({S}));
+const zones=()=>ZN[S.pat]||ZN.dif;
+const zf=z=>S.F[z]||(S.F[z]=[]);
+const hz=(id,z)=>(S.F[z]||[]).includes(id);
+function present(){const s=new Set();zones().forEach(z=>(S.F[z]||[]).forEach(i=>s.add(i)));return s}
+const num=v=>{if(v===''||v==null)return null;const n=+String(v).replace(',','.');return isFinite(n)?n:null};
+const mv=(z,p)=>num((S.M[z]||{})[p]);
+
+/* ---------- quantitative criteria ---------- */
+function quant(){const fr=p=>mv('Frontal',p),oc=p=>mv('Occipital',p),r=(a,b)=>a==null||b==null?null:b===0?(a>0?Infinity:0):a/b;
+  const q={},det={};const dif=S.pat==='dif';if(!dif)return{q,det};
+  q.thin=fr('thin')==null?null:fr('thin')>20;
+  const fur=r(fr('fu1'),oc('fu1'));q.fu1=fur==null?null:fur>=2;det.fur=fur;
+  q.fron=fr('thin')!=null&&oc('thin')!=null?fr('thin')-oc('thin')>=10:(fr('thick')!=null&&oc('thick')!=null?fr('thick')<oc('thick'):null);
+  const rz=zones().filter(z=>mv(z,'rg')!=null);q.regrow=rz.length>=2?rz.every(z=>mv(z,'rg')>5):null;
+  if(S.sex==='F'){const M=[[`Más de 4 puntos amarillos en 4 campos frontales`,fr('yd')==null?null:fr('yd')>4,fx(fr('yd'))],[`Grosor medio frontal menor que occipital`,fr('thick')!=null&&oc('thick')!=null?fr('thick')<oc('thick'):null,`${fx(fr('thick'))} vs ${fx(oc('thick'))} µm`],[`Más del 10 % de pelos finos en frontal`,fr('thin')==null?null:fr('thin')>10,fr('thin')==null?'—':fx(fr('thin'))+' %']];
+    const vr=r(fr('vel'),oc('vel')),pr=r(fr('peri'),oc('peri')),rt=x=>x==null?'—':x===Infinity?'solo frontal':fx(x,1)+':1';
+    const m=[[`Unidades de un pelo frontal/occipital > 2:1`,fur==null?null:fur>2,rt(fur)],[`Vellos frontal/occipital > 1,5:1`,vr==null?null:vr>1.5,rt(vr)],[`Signo peripilar frontal/occipital > 3:1`,pr==null?null:pr>3,rt(pr)]];
+    const nM=M.filter(c=>c[1]).length,nm=m.filter(c=>c[1]).length,any=[...M,...m].some(c=>c[1]!=null);
+    q.rak=any?(nM>=2||(nM>=1&&nm>=2)):null;det.rak={M,m,nM,nm}}
+  return{q,det}}
+
+/* ---------- reasoning ---------- */
+function evaluate(){const pr=present(),{q}=quant();
+  const L=ENT.map(e=>{let s=0,strong=false;const fv=[],cn=[];
+    e.w.forEach(([id,w])=>{if(!pr.has(id))return;s+=w;if(w>=3)strong=true;(w>0?fv:cn).push(FL[id].l.toLowerCase()+(w>=3?' (muy característico)':''))});
+    (e.q||[]).forEach(([k,w])=>{if(q[k]!==true)return;s+=w;if(w>=3)strong=true;(w>0?fv:cn).push(QL[k])});
+    CR.forEach(([id,w,t,fn])=>{if(id!==e.id||!fn(S))return;s+=w;if(w>=3)strong=true;(w>0?fv:cn).push(t)});
+    if(s>0&&S.pat&&!e.p.includes(S.pat)){s*=.6;cn.push('patrón clínico poco habitual')}
+    let l=s>=5&&strong?3:s>=3?2:s>=1?1:0;
+    let act=null;if(e.act&&l>0){const A=e.act,hit=k=>(A[k]||[]).some(i=>pr.has(i));act=hit('a')?'Activa':hit('r')?'Recrecimiento':hit('i')?'Inactiva o residual':null}
+    let n=e.n;if(e.id==='te'&&S.dur)n+=S.dur==='cro'?' crónico':' agudo';
+    return{e,n,s,l,fv,cn,act}}).sort((a,b)=>b.s-a.s);
+  return L}
+function algo(){const pr=present(),{q}=quant(),Z=zones(),h=i=>pr.has(i),st=[];let end='',ch='';
+  const step=(t,v,note)=>{st.push({t,v,note});return v};
+  if(S.pat==='dif'){ch='Cuadro I · alopecia difusa no cicatricial';
+    if(step('¿Pelos en exclamación o puntos negros?',h('ex')||h('bd'))){end=step('¿Pelos rotos de forma irregular?',['brk','flame','tulip','vsign','coil','powder'].some(h))?'Tricotilomanía':'Alopecia areata difusa'}
+    else{const c1=q.thin!=null?q.thin:hz('het','Frontal'),c2=q.fu1!=null?q.fu1:(hz('single','Frontal')&&!hz('single','Occipital'));
+      step('Heterogeneidad frontal (>20 % de pelos finos)',c1,q.thin==null?'por hallazgo':'medido');step('Unidades de un pelo frontal ≥ 2× occipital',c2,q.fu1==null?'por hallazgo':'medido');
+      const n=(c1?1:0)+(c2?1:0);if(n===2)end='Alopecia androgenética';else if(n===1)end='Alopecia androgenética probable';
+      else end=step('¿Más del 5 % de pelos en recrecimiento en todas las zonas?',q.regrow!=null?q.regrow:Z.slice(0,2).every(z=>hz('urh',z)))?'Efluvio telógeno':'No confirmado: análisis de patrones o biopsia'}}
+  else if(S.pat==='foc'){ch='Cuadro II · alopecia focal no cicatricial';
+    if(step('¿Vasos arborizantes gruesos, puntos rojos o amarillos grandes?',h('varg')||h('rd')||h('ydb')))end='Lupus eritematoso discoide';
+    else if(step('¿Pelos en signo de exclamación?',h('ex')))end='Alopecia areata';
+    else if(step('¿Pelos rotos irregulares, enrollados o en llama?',['brk','coil','flame','tulip','vsign'].some(h)))end='Tricotilomanía';
+    else if(step('¿Pelos en coma, en sacacorchos o en código Morse?',['comma','cork','morse'].some(h)))end='Tiña de la cabeza';
+    else if(step('¿Puntos negros o amarillos?',h('bd')||h('yd')))end='Alopecia areata';
+    else end='No concluyente: análisis de patrones o biopsia'}
+  else if(S.pat==='cic'){ch='Cuadro III · alopecia cicatricial';
+    if(step('¿Vasos arborizantes gruesos?',h('varg')))end='Lupus eritematoso discoide';
+    else if(step('¿Puntos amarillos 3D (pompa de jabón)?',h('yd3')))end='Celulitis disecante';
+    else if(step('¿Descamación perifolicular tubular?',h('tub')))end='Liquen plano pilar';
+    else if(step('¿Penachos y patrón en estallido?',h('t6')&&h('sta')))end='Foliculitis decalvante';
+    else if(step('¿Pústulas foliculares?',h('pus')))end='Foliculitis decalvante';
+    else if(step('¿Áreas rojo lechoso o blancas?',h('mra')||h('wa')))end='Fibrosis en fase final de origen incierto';
+    else end='No concluyente: biopsia del borde activo'}
+  else if(S.pat==='inf'){ch='Psoriasis frente a dermatitis seborreica (Atlas tabla 31.2)';
+    if(step('¿Vasos glomerulares o puntos y glóbulos rojos en anillos o líneas?',h('vglo')))end='Psoriasis';
+    else if(step('¿Arborizantes finos desordenados o escama amarillenta?',h('varf')||h('sy')))end='Dermatitis seborreica';
+    else end='No concluyente'}
+  else{ch='Sin algoritmo: análisis de patrones del tallo';end=['mon','tn','ti','pt','pa','monl'].some(h)?'Ver el diferencial':'Marca la alteración del tallo observada'}
+  return{ch,st,end}}
+
+/* ---------- rendering ---------- */
+function bindSeg(id,key,cb){const g=$('#'+id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;cb&&cb();sync();render()})}
+function syncSeg(id,v){$$('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+function tgl(id,arr,list){$('#'+id).innerHTML=list.map(([k,t])=>`<button data-k="${k}" aria-pressed="${has(S[arr],k)}">${t}</button>`).join('');}
+$('#loc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;S.loc=has(S.loc,k)?S.loc.filter(x=>x!==k):[...S.loc,k];sync();render()});
+$('#hx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;S.hx=has(S.hx,k)?S.hx.filter(x=>x!==k):[...S.hx,k];sync();render()});
+bindSeg('pat','pat',()=>{if(!zones().includes(S.zone))S.zone=zones()[0]});
+const FIELDS=[['pCode','code'],['pDate','date'],['pAge','age'],['pSex','sex'],['pPh','ph'],['pDev','dev'],['pMode','mode'],['cDur','dur'],['cPull','pull'],['cAnam','anam'],['cCon','con']];
+FIELDS.forEach(([id,k])=>{$('#'+id).addEventListener('input',e=>{S[k]=e.target.value;if(S.demo&&k==='code'){S.demo=false}render(true)})});
+function sync(){FIELDS.forEach(([id,k])=>{$('#'+id).value=S[k]??''});syncSeg('pat',S.pat);tgl('loc','loc',LOC);tgl('hx','hx',HX);$('#demoTag').textContent=S.demo?'caso de ejemplo inventado':''}
+function seenIn(id){return ENT.map(e=>{const w=(e.w.find(x=>x[0]===id)||[])[1];return w>0?[e.n,w]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1])}
+function infoTxt(id){const f=FL[id],si=seenIn(id);return `<b>${esc(f.l)}</b> · ${esc(f.d)}${si.length?` <span style="color:var(--mut)">Se ve en: ${si.map(([n,w])=>esc(n)+(w>=3?' (característico)':'')).join(', ')}.</span>`:''}`}
+function renderZones(){$('#zones').innerHTML=zones().map(z=>`<button data-z="${esc(z)}" aria-pressed="${z===S.zone}">${esc(z)}<span>${(S.F[z]||[]).length}${IM[z]?' · foto':''}</span></button>`).join('')}
+
+/* ---------- fototricograma por zona: mismo motor y mismas mediciones que «Fototricograma DL4» ---------- */
+const MAXS=4000,cv=$('#cv'),ctx=cv.getContext('2d');
+let cfg=Object.assign({rgLen:2,c1:30,c2:50,len:0.5,roiMm:0,hdd:60,fu:120,ky:8,kr:10,ks:12,eryT:[12,16,20],scT:[1,5,15]},LS.get('trc_cfg',{}));
+let cal=LS.get('trc_cal',null);
+const IM={};let A=null;const C={pts:[]};
+function zStats(z){const k=A;A=IM[z];try{return stats()}finally{A=k}}
+const U={mode:'mark',phase:'a',thick:'t',sign:'ya',roiShape:'circ',prot:LS.get('trc_prot','sin')};
+const SG={ya:['Puntos amarillos','#ffd400'],bd:['Puntos negros','#111111'],ef:['Orificios vacíos','#ffffff'],pp:['Signo peripilar','#a0632f'],ex:['Pelos en exclamación','#e0245e'],rd:['Puntos rojos','#ff3b30'],rg:['Pelos cortos en recrecimiento','#7cfc9a']};
+const newA=(c,demo,im)=>({src:c,orig:im||null,k:im?c.width/im.naturalWidth:1,um:null,zoom:null,demo,markers:[],signs:[],roi:null,meas:[],pend:null,hist:[],ery:null,scPct:null});
+function useZone(){A=IM[S.zone]||null}
+function umpx(){if(!A)return null;if(A.um)return A.um;if(A.demo)return 10;return cal&&cal.fieldUm?cal.fieldUm/Math.max(A.src.width,A.src.height):null}
+function rad(){return Math.max(5,(A?A.src.width:1000)/170)}
+function zoomCss(){cv.style.width=(100*+$('#zoom').value)+'%'}
+$('#zoom').addEventListener('input',zoomCss);
+function ptc(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
+function snap(){A.hist.push(JSON.stringify({m:A.markers,s:A.signs,r:A.roi,me:A.meas}));if(A.hist.length>60)A.hist.shift()}
+function clampRoi(r){const x=Math.max(0,r.x),y=Math.max(0,r.y);return{x,y,w:Math.min(A.src.width,r.x+r.w)-x,h:Math.min(A.src.height,r.y+r.h)-y}}
+const isC=r=>!!r&&r.r!=null;
+function circ(cx,cy,r){return{cx,cy,r:Math.max(1,Math.min(r,cx,cy,A.src.width-cx,A.src.height-cy))}}
+function roiBox(){const r=A.roi;if(!r)return{x:0,y:0,w:A.src.width,h:A.src.height};if(isC(r))return{x:r.cx-r.r,y:r.cy-r.r,w:2*r.r,h:2*r.r};return r}
+function roiPx(){const r=A.roi;if(!r)return A.src.width*A.src.height;return isC(r)?Math.PI*r.r*r.r:r.w*r.h}
+function inRoi(m){const r=A.roi;if(!r)return true;if(isC(r))return(m.x-r.cx)**2+(m.y-r.cy)**2<=r.r*r.r;return m.x>=r.x&&m.x<=r.x+r.w&&m.y>=r.y&&m.y<=r.y+r.h}
+function segVis(){const un=U.prot==='sin';$('#signSeg').hidden=U.mode!=='sign';$('#shapeSeg').hidden=U.mode!=='roi';$('#imgCtl .seg.ph').hidden=un;$('#daysBox').hidden=un;$('#imgCtl [data-k=mode] [data-v=len]').hidden=un;
+  $$('#imgCtl .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',U[g.dataset.k]===b.dataset.v)))}
+$$('#imgCtl .seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;U[g.dataset.k]=b.dataset.v;if(A)A.pend=null;C.pts=[];if(U.mode==='cal')$('#scale').open=true;segVis();iHint();draw()}));
+$('#pProt').addEventListener('change',()=>{U.prot=$('#pProt').value;LS.set('trc_prot',U.prot);if(U.prot==='sin'&&U.mode==='len')U.mode='mark';segVis();iHint();draw();renderStats()});
+$('#pDays').addEventListener('input',renderStats);
+['vU','vT','vS'].forEach(id=>$('#'+id).addEventListener('change',draw));
+function iHint(){$('#iHint').textContent=!A?'Carga la foto de la zona activa para contar, medir y analizar como en el Fototricograma.':{roi:U.roiShape==='circ'?(cfg.roiMm>0?`Toca el centro: círculo de ${fx(cfg.roiMm,1)} mm de diámetro.`:'Toca el centro del círculo y después su borde.'):(cfg.roiMm>0?`Toca el centro: cuadrado de ${fx(cfg.roiMm,1)} mm de lado.`:'Toca dos esquinas opuestas del área.'),mark:U.prot==='sin'?'Toca la emergencia de cada pelo para contarlo; toca una marca para quitarla. El análisis automático propone las emergencias: corrígelas.':'Toca un pelo para marcarlo con la fase y el tipo elegidos; toca una marca para quitarla.',meas:'Toca los dos bordes del tallo. El grosor se asigna a la marca más cercana.',len:'Toca la emergencia del pelo y luego su punta.',sign:'Elige el signo y tócalo para contarlo; toca un signo marcado para quitarlo.',cal:'Con la foto de una regla cargada, toca dos marcas separadas 5–10 mm, indica los mm en «Escala y umbrales» y guarda.'}[U.mode]}
+function setSrc(c,demo,im){IM[S.zone]=newA(c,demo,im);useZone();C.pts=[];render()}
+$('#fImg').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;const url=URL.createObjectURL(fl),im=new Image();
+  im.onload=()=>{const k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);setSrc(c,false,im);msg('Foto cargada en '+S.zone)};
+  im.onerror=()=>msg('No se pudo abrir la imagen. Prueba a exportarla como JPEG.');im.src=url});
+$('#bDemoImg').addEventListener('click',()=>{const c=document.createElement('canvas');c.width=1600;c.height=1200;const g=c.getContext('2d');const gr=g.createRadialGradient(800,600,100,800,600,820);gr.addColorStop(0,'#e9c3a6');gr.addColorStop(.75,'#d9a98a');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,1600,1200);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;g.lineCap='round';
+  for(let i=0;i<190;i++){const x=250+r()*1100,y=150+r()*900,a=r()*6.28,ana=r()<.82,L=(ana?60+r()*70:12+r()*14),w=r()<.8?6+r()*3:2.5+r();g.strokeStyle=`rgba(${25+r()*30},${15+r()*20},${10+r()*15},.95)`;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L);g.stroke()}
+  for(let i=0;i<8;i++){g.fillStyle='rgba(232,196,70,.95)';g.beginPath();g.arc(300+r()*1000,200+r()*800,8+r()*6,0,7);g.fill()}for(let i=0;i<5;i++){g.fillStyle='rgba(214,40,50,.9)';g.beginPath();g.arc(300+r()*1000,200+r()*800,5+r()*2,0,7);g.fill()}
+  setSrc(c,true);msg('Imagen sintética: escala de ejemplo de 10 µm por píxel')});
+cv.addEventListener('click',e=>{if(!A)return;const p=ptc(e),R=rad();
+  if(U.mode==='cal'){if(A.zoom){msg('Vuelve a la imagen completa para calibrar');return}if(C.pts.length>=2)C.pts=[];C.pts.push(p);draw();if(C.pts.length===2){$('#scale').open=true;msg(`${fx(Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y))} px entre los puntos: indica los mm y guarda la escala`)}return}
+  if(U.mode==='roi'&&U.roiShape==='circ'){
+    if(cfg.roiMm>0){const u=umpx();if(!u){msg('Calibra antes de usar un área de tamaño fijo');return}snap();A.roi=circ(p.x,p.y,cfg.roiMm*1000/u/2)}
+    else if(!A.pend)A.pend=p;else{const q=A.pend;A.pend=null;const rr=Math.hypot(p.x-q.x,p.y-q.y);if(rr<R*2){msg('Círculo demasiado pequeño');draw();return}snap();A.roi=circ(q.x,q.y,rr)}
+  }else if(U.mode==='roi'){
+    if(cfg.roiMm>0){const u=umpx();if(!u){msg('Calibra antes de usar un área de tamaño fijo');return}const s=cfg.roiMm*1000/u;snap();A.roi=clampRoi({x:p.x-s/2,y:p.y-s/2,w:s,h:s})}
+    else if(!A.pend)A.pend=p;else{const q=A.pend;A.pend=null;if(Math.abs(p.x-q.x)<R||Math.abs(p.y-q.y)<R){msg('Área demasiado pequeña');draw();return}snap();A.roi=clampRoi({x:Math.min(p.x,q.x),y:Math.min(p.y,q.y),w:Math.abs(p.x-q.x),h:Math.abs(p.y-q.y)})}
+  }else if(U.mode==='mark'){
+    let i=A.markers.findIndex(m=>Math.hypot(m.x-p.x,m.y-p.y)<R*1.6);snap();if(i>=0)A.markers.splice(i,1);else A.markers.push({x:p.x,y:p.y,f:U.prot==='sin'?'a':U.phase,t:U.thick});
+  }else if(U.mode==='sign'){
+    const i=A.signs.findIndex(s=>Math.hypot(s.x-p.x,s.y-p.y)<R*1.6);snap();if(i>=0)A.signs.splice(i,1);else A.signs.push({x:p.x,y:p.y,k:U.sign});
+  }else if(U.mode==='len'){
+    if(!A.pend)A.pend=p;else{const q=A.pend;A.pend=null;const u=umpx();if(!u){msg('Calibra antes de medir longitudes');draw();return}
+      snap();const L=Math.hypot(p.x-q.x,p.y-q.y)*u;let bi=-1,bd=R*4;A.markers.forEach((m,i)=>{const dd=Math.hypot(m.x-q.x,m.y-q.y);if(dd<bd){bd=dd;bi=i}});
+      if(bi>=0)A.markers[bi].l=L;else A.markers.push({x:q.x,y:q.y,f:U.phase,t:U.thick,l:L});A.meas.push({a:q,b:p,d:L,len:1});msg(`Longitud: ${fx(L/1000,2)} mm`)}
+  }else{
+    if(!A.pend)A.pend=p;else{const q=A.pend;A.pend=null;const u=umpx();if(!u){msg('Calibra antes de medir grosores');draw();return}
+      snap();let d=Math.hypot(p.x-q.x,p.y-q.y)*u,ref=false;const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+      {const L=Math.hypot(p.x-q.x,p.y-q.y),ux=(p.x-q.x)/L,uy=(p.y-q.y)/L,half=L*.9+3,bx=Math.max(0,Math.floor(mx-half-2)),by=Math.max(0,Math.floor(my-half-2)),bw=Math.min(A.src.width-bx,Math.ceil(2*half+4)),bh=Math.min(A.src.height-by,Math.ceil(2*half+4));
+        if(L>1&&bw>4&&bh>4){const dd=A.src.getContext('2d').getImageData(bx,by,bw,bh).data,g=new Float32Array(bw*bh);for(let i=0;i<bw*bh;i++)g[i]=.3*dd[4*i]+.59*dd[4*i+1]+.11*dd[4*i+2];
+          const wv=profW(g,bw,bh,mx-bx,my-by,ux,uy,half);if(wv&&wv>L*.4&&wv<L*1.8){d=wv*u;ref=true}}}
+      let bi=-1,bd=R*5;A.markers.forEach((m,i)=>{const dd=Math.hypot(m.x-mx,m.y-my);if(dd<bd){bd=dd;bi=i}});
+      if(bi>=0){const m=A.markers[bi];m.d=d;m.t=d<cfg.c1?'v':'t'}else A.markers.push({x:mx,y:my,f:U.phase,t:d<cfg.c1?'v':'t',d});
+      A.meas.push({a:q,b:p,d});msg(`Grosor: ${fx(d)} µm${ref?' (ajustado al perfil del tallo)':''}`)}
+  }
+  draw();renderStats()});
+function draw(){if(!A)return;const c=ctx,R=rad(),r=A.roi;c.drawImage(A.src,0,0);
+  if(r){c.save();c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.rect(0,0,cv.width,cv.height);if(isC(r)){c.moveTo(r.cx+r.r,r.cy);c.arc(r.cx,r.cy,r.r,0,Math.PI*2)}else c.rect(r.x,r.y,r.w,r.h);c.fill('evenodd');c.strokeStyle='#fff';c.lineWidth=R/3;c.setLineDash([R,R/1.5]);c.beginPath();if(isC(r))c.arc(r.cx,r.cy,r.r,0,Math.PI*2);else c.rect(r.x,r.y,r.w,r.h);c.stroke();c.restore()}
+  c.lineWidth=R/4;c.strokeStyle='#fff';A.meas.forEach(m=>{c.beginPath();c.moveTo(m.a.x,m.a.y);c.lineTo(m.b.x,m.b.y);c.stroke()});
+  const fu=$('#vU').checked&&units();if(fu){c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=R/5;fu.links.forEach(([a,b])=>{c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()})}
+  const byT=$('#vT').checked;A.markers.forEach(m=>{const dm=m.d||m.de,col=byT?(dm==null?'#9aa4ab':dm<cfg.c1?'#ffffff':dm<cfg.c2?'#7fd6dd':'#19a7b4'):m.f==='a'?'#16aef0':'#f07c16';c.globalAlpha=inRoi(m)?1:.35;c.beginPath();c.arc(m.x,m.y,R,0,7);if(m.t==='t'){c.fillStyle=col;c.fill();c.lineWidth=R/3.5;c.strokeStyle='#fff';c.stroke()}else{c.lineWidth=R/2.2;c.strokeStyle=col;c.stroke()}});
+  if($('#vS').checked)A.signs.forEach(s=>{const col=SG[s.k][1],rr=R*1.15;c.globalAlpha=inRoi(s)?1:.35;c.beginPath();c.moveTo(s.x,s.y-rr);c.lineTo(s.x+rr,s.y);c.lineTo(s.x,s.y+rr);c.lineTo(s.x-rr,s.y);c.closePath();if(s.k==='ef'){c.lineWidth=R/2.5;c.strokeStyle='#fff';c.stroke()}else{c.fillStyle=col;c.fill();c.lineWidth=R/4;c.strokeStyle=s.k==='bd'?'#fff':'#000';c.stroke()}});
+  c.globalAlpha=1;[A.pend,...C.pts].filter(Boolean).forEach(p=>{c.beginPath();c.arc(p.x,p.y,R/2,0,7);c.fillStyle=U.mode==='cal'?'#ff2d55':'#fff';c.fill()});
+  if(C.pts.length===2){c.strokeStyle='#ff2d55';c.lineWidth=R/3;c.beginPath();c.moveTo(C.pts[0].x,C.pts[0].y);c.lineTo(C.pts[1].x,C.pts[1].y);c.stroke()}
+  const u=umpx();if(u){const W=cv.width;let L=50;for(const o of[50,100,200,500,1000,2000,5000,10000])if(o/u<=W*.22)L=o;const px=L/u,x=W*.04,y=cv.height-W*.035;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(x-R,y-R*3.6,px+2*R,R*4.6);c.fillStyle='#fff';c.fillRect(x,y-R*.6,px,R*.8);c.font=`600 ${R*1.5}px sans-serif`;c.textAlign='left';c.textBaseline='bottom';c.fillText(L>=1000?fx(L/1000)+' mm':L+' µm',x,y-R)}}
+function units(){const u=umpx();if(!u||!A)return null;const ms=A.markers.filter(inRoi),n=ms.length,par=ms.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i])),lim=cfg.fu/u,links=[];
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(Math.abs(ms[i].x-ms[j].x)<lim&&Math.hypot(ms[i].x-ms[j].x,ms[i].y-ms[j].y)<lim){const a=fd(i),b=fd(j);links.push([ms[i],ms[j]]);if(a!==b)par[a]=b}
+  const sz={};for(let i=0;i<n;i++){const r=fd(i);sz[r]=(sz[r]||0)+1}return{links,sizes:Object.values(sz)}}
+function stats(){const u=umpx(),ms=A.markers.filter(inRoi);
+  const area=u?roiPx()*u*u/1e8:null,n=ms.length,na=ms.filter(m=>m.f==='a').length,nv=ms.filter(m=>m.t==='v').length,nt=n-nv;
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,dl=ms.map(m=>m.d||m.de).filter(x=>x>0),nm=ms.filter(m=>m.d).length;
+  const src=!dl.length?null:nm&&dl.length-nm?'mixto':nm?'medido':'estimado',mAll=avg(dl),sd=dl.length>1?Math.sqrt(dl.reduce((a,x)=>a+(x-mAll)**2,0)/(dl.length-1)):null;
+  const pc=t=>dl.length?100*dl.filter(t).length/dl.length:null;
+  const Un=units(),nu=Un?Un.sizes.length:null,p=k=>Un&&nu?100*Un.sizes.filter(k).length/nu:null;
+  const sg={},sgd={};Object.keys(SG).forEach(k=>{sg[k]=A.signs.filter(s=>s.k===k&&inRoi(s)).length;sgd[k]=area?sg[k]/area:null});
+  const la=ms.filter(m=>m.f==='a'&&m.l).map(m=>m.l),le=ms.filter(m=>m.f==='a'&&!m.l&&m.le).map(m=>m.le),days=+$('#pDays').value||null,meanL=la.length?avg(la):(le.length?avg(le):null);
+  const csa=dl.length?avg(dl.map(x=>Math.PI*x*x/4)):null,raz=U.prot==='ras';
+  return{u,area,n,na,nte:n-na,nt,nv,dens:area?n/area:null,densT:area?nt/area:null,densV:area?nv/area:null,pA:raz&&n?100*na/n:null,pT:raz&&n?100*(n-na)/n:null,ratio:nv?nt/nv:null,
+    meanAll:mAll,nAll:dl.length,src,p30:pc(x=>x<30),pH:pc(x=>x<cfg.hdd),pV:pc(x=>x<cfg.c1),pMid:pc(x=>x>=cfg.c1&&x<cfg.c2),pThick:pc(x=>x>=cfg.c2),cvar:sd!=null&&mAll?100*sd/mAll:null,
+    cum:area&&mAll?n/area*mAll/1000:null,hmi:area&&csa?n/area*csa/1e6:null,nu,fuDens:area&&nu?nu/area:null,hpu:nu?n/nu:null,p1:p(x=>x===1),p2:p(x=>x===2),p3:p(x=>x>=3),sg,sgd,
+    meanL,nL:la.length||le.length,lSrc:la.length?'medida':le.length?'estimada':null,days,rate:raz&&meanL&&days?meanL/1000/days:null,auto:ms.some(m=>m.auto),ery:A.ery,scPct:A.scPct}}
+const grade=(v,t)=>v==null?0:v<t[0]?0:v<t[1]?1:v<t[2]?2:3;
+function toZone(s){const M={};if(s.meanAll!=null)M.thick=Math.round(s.meanAll);if(s.p30!=null)M.thin=Math.round(s.p30);if(s.n)M.vel=Math.round(s.nAll?s.pV:100*s.nv/s.n);if(s.p1!=null)M.fu1=Math.round(s.p1);
+  if(s.nu)M.peri=Math.round(100*s.sg.pp/s.nu);M.yd=s.sg.ya;if(s.n)M.rg=Math.round(100*s.sg.rg/s.n);return M}
+function renderStats(){const box=$('#iStats');if(!A){box.innerHTML='';return}const s=stats(),raz=U.prot==='ras',e=x=>esc(x);
+  const tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  const R=[['§','Densidad y ciclo'],['Pelos en el área',fx(s.n)],['Densidad total',s.area?fx(s.dens)+' /cm²':'calibra'],['Terminales',s.area?fx(s.densT)+' /cm²':fx(s.nt)],['Vellos',s.area?fx(s.densV)+' /cm²':fx(s.nv)],
+    ...(raz?[['Anágeno',fx(s.pA,1)+' %'],['Telógeno',fx(s.pT,1)+' %'],['Ratio anágeno : telógeno',s.nte?fx(s.na/s.nte,1)+' : 1':'—']]:[]),['Ratio terminal : vello',s.ratio==null?(s.n?'sin vellos':'—'):fx(s.ratio,1)+' : 1'],
+    ['§','Grosor'],['Grosor medio',s.nAll?`${s.src==='medido'?'':'≈'}${fx(s.meanAll)} µm (n=${s.nAll}${s.src==='medido'?'':', '+s.src})`:'—'],['Pelos finos (<30 µm)',s.nAll?fx(s.p30,1)+' %':'—'],[`Diversidad (<${cfg.hdd} µm)`,s.nAll?fx(s.pH,1)+' %':'—'],
+    ['Vello · intermedio · terminal',s.nAll?`${fx(s.pV,0)} · ${fx(s.pMid,0)} · ${fx(s.pThick,0)} %`:'—'],['Variabilidad del grosor (CV)',s.cvar==null?'—':fx(s.cvar,0)+' %'],['Grosor acumulado',s.cum==null?'—':fx(s.cum,1)+' mm/cm²'],['Índice de masa capilar',s.hmi==null?'—':fx(s.hmi,3)+' mm²/cm²'],
+    ['§','Unidades foliculares'],['Unidades',s.fuDens==null?(s.nu!=null?fx(s.nu):'—'):fx(s.fuDens)+' /cm²'],['Pelos por unidad',fx(s.hpu,2)],['Unidades de 1 · 2 · ≥3 pelos',s.nu?`${fx(s.p1,0)} · ${fx(s.p2,0)} · ${fx(s.p3,0)} %`:'—'],
+    ['§','Signos contados'],...Object.keys(SG).map(k=>[SG[k][0],s.sg[k]?(s.area?`${s.sg[k]} · ${fx(s.sgd[k],1)}/cm²`:String(s.sg[k])):'0']),
+    ...(raz?[['§','Crecimiento'],['Longitud media de anágenos',s.meanL==null?'—':`${fx(s.meanL/1000,2)} mm${s.lSrc==='estimada'?' (estimada)':''} · n=${s.nL}`],['Velocidad',s.rate==null?(s.meanL?'indica los días':'—'):fx(s.rate,2)+' mm/día']]:[]),
+    ['§','Cuero cabelludo (análisis automático)'],['Índice de eritema',s.ery==null?'—':`${fx(s.ery,1)} · grado ${grade(s.ery,cfg.eryT)}`],['Piel con escamas',s.scPct==null?'—':`${fx(s.scPct,1)} % · grado ${grade(s.scPct,cfg.scT)}`]];
+  const w=[];if(!s.u)w.push('Sin calibración: solo hay recuentos, no densidad ni grosor. Calibra en «Escala y umbrales».');if(A.zoom)w.push(`Analizando la sección a resolución completa (×${fx(A.zoom.gain,1)}).`);if(!A.roi)w.push('Sin área definida: se usa la imagen entera, con el borde negro del campo. Define un área.');if(s.auto)w.push('Incluye sugerencias automáticas: revísalas.');if(A.demo)w.push('Imagen de ejemplo sintética.');
+  box.innerHTML=`<div class="tiles">${tile(fx(s.n),s.area?`pelos en ${fx(s.area,2)} cm²`:'pelos')}${tile(!s.u?'—':fx(s.dens),'densidad /cm²')}${tile(s.meanAll==null?'—':fx(s.meanAll)+' µm','grosor medio')}${tile(s.p1==null?'—':fx(s.p1,0)+' %','unidades de 1 pelo')}</div>
+    <details class="all"><summary>Todos los parámetros de ${e(S.zone.toLowerCase())}</summary><div class="rows">${R.map(r=>r[0]==='§'?`<div class="sub">${r[1]}</div>`:`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
+    <p class="hint">Azul: anágeno · naranja: telógeno · relleno: terminal · anillo: vello · líneas blancas: unidad folicular · rombos: signos.</p></details>
+    ${w.map(t=>`<p class="warn">${e(t)}</p>`).join('')}
+    <div class="row"><button class="pri" id="bToZone">Pasar a medidas y hallazgos de ${e(S.zone.toLowerCase())}</button></div>`}
+$('#iStats').addEventListener('click',e=>{if(!e.target.closest('#bToZone')||!A)return;const s=stats();if(!s.n&&!Object.values(s.sg).some(Boolean)){msg('No hay pelos ni signos marcados');return}
+  if(S.pat==='dif')S.M[S.zone]=Object.assign(S.M[S.zone]||{},toZone(s));
+  const a=zf(S.zone),add=id=>{if(id&&!a.includes(id))a.push(id)};
+  if(s.sg.ya)add(S.pat==='dif'?'ydi':'yd');if(s.sg.bd)add('bd');if(s.sg.ef)add('emp');if(s.sg.ex)add('ex');if(s.sg.rd)add('rd');if(s.sg.rg)add('urh');
+  if(s.nu&&s.sg.pp&&100*s.sg.pp/s.nu>15)add('peri');if(s.p30!=null&&s.p30>20&&s.nAll>=10)add('het');if(s.p1!=null&&s.p1>(FU1N[S.zone]||35))add('single');if(grade(s.ery,cfg.eryT)>=2)add('ery');
+  render();msg(S.pat==='dif'?'Mediciones pasadas a la tabla y signos a los hallazgos':'Signos pasados a los hallazgos (la tabla de medidas es para alopecia difusa)')});
+/* automatic analysis (same algorithm as Fototricograma DL4) */
+function integ(v,w,h){const W1=w+1,I=new Float64Array(W1*(h+1));for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=v[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+s}}return(x,y,rw)=>{const ya=Math.max(0,y-rw),yb=Math.min(h,y+rw+1),xa=Math.max(0,x-rw),xb=Math.min(w,x+rw+1);return(I[yb*W1+xb]-I[ya*W1+xb]-I[yb*W1+xa]+I[ya*W1+xa])/((yb-ya)*(xb-xa))}}
+function comps(mask,w,h,cb){const lb=new Uint8Array(w*h),st=new Int32Array(w*h);for(let i=0;i<w*h;i++){if(!mask[i]||lb[i])continue;let sp=0;const px=[];st[sp++]=i;lb[i]=1;
+  while(sp){const j=st[--sp];px.push(j);const x=j%w,y=(j-x)/w;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const q=yy*w+xx;if(mask[q]&&!lb[q]){lb[q]=1;st[sp++]=q}}}
+  let sx=0,sy=0,sxx=0,syy=0,sxy=0,x1=w,x2=0,y1=h,y2=0;for(const j of px){const x=j%w,y=(j-x)/w;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;if(x<x1)x1=x;if(x>x2)x2=x;if(y<y1)y1=y;if(y>y2)y2=y}
+  const a=px.length,mx=sx/a,my=sy/a,cxx=sxx/a-mx*mx,cyy=syy/a-my*my,cxy=sxy/a-mx*my,tr=cxx+cyy,dd=Math.sqrt(Math.max(0,tr*tr/4-(cxx*cyy-cxy*cxy)));
+  const l1=tr/2+dd,l2=Math.max(0,tr/2-dd);cb({px,a,mx,my,len:Math.max(1,Math.sqrt(12*l1)),round:l1?Math.sqrt(l2/l1):1,fill:a/((x2-x1+1)*(y2-y1+1)),bw:x2-x1+1,bh:y2-y1+1})}}
+function dtf(fg,w,h){const D=new Float32Array(w*h),s2=1.4142;for(let i=0;i<w*h;i++)D[i]=fg[i]?1e9:0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!D[i])continue;let v=(x===0||y===0||x===w-1||y===h-1)?1:D[i];if(x>0)v=Math.min(v,D[i-1]+1);if(y>0){v=Math.min(v,D[i-w]+1);if(x>0)v=Math.min(v,D[i-w-1]+s2);if(x<w-1)v=Math.min(v,D[i-w+1]+s2)}D[i]=v}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;if(!D[i])continue;let v=D[i];if(x<w-1)v=Math.min(v,D[i+1]+1);if(y<h-1){v=Math.min(v,D[i+w]+1);if(x<w-1)v=Math.min(v,D[i+w+1]+s2);if(x>0)v=Math.min(v,D[i+w-1]+s2)}D[i]=v}return D}
+function bil(g,w,h,x,y){if(x<0||y<0||x>w-1.001||y>h-1.001)return null;const x0=x|0,y0=y|0,ax=x-x0,ay=y-y0,i=y0*w+x0;return g[i]*(1-ax)*(1-ay)+g[i+1]*ax*(1-ay)+g[i+w]*(1-ax)*ay+g[i+w+1]*ax*ay}
+function profW(g,w,h,cx,cy,nx,ny,half){const st=.25,vals=[];for(let t=-half;t<=half+1e-9;t+=st){const v=bil(g,w,h,cx+t*nx,cy+t*ny);if(v==null)return null;vals.push(v)}
+  const n=vals.length,e=Math.max(2,Math.round(n*.12)),bgL=vals.slice(0,e).reduce((a,b)=>a+b,0)/e,bgR=vals.slice(n-e).reduce((a,b)=>a+b,0)/e;
+  let mi=-1,mn=1e9;for(let i=Math.floor(n*.25);i<Math.ceil(n*.75);i++)if(vals[i]<mn){mn=vals[i];mi=i}
+  const bg=Math.max(bgL,bgR);if(mi<0||bg-mn<10)return null;const hv=(bg+mn)/2;let l=mi,r=mi;
+  while(l>0&&vals[l]<hv)l--;while(r<n-1&&vals[r]<hv)r++;if(vals[l]<hv||vals[r]<hv)return null;
+  const tl=l+(hv-vals[l])/(vals[l+1]-vals[l]||1),tr=r-(hv-vals[r])/(vals[r-1]-vals[r]||1);return(tr-tl)*st}
+function fwhmPx(g,fg,w,h,x,y,est){const R=Math.max(3,Math.round(2*est));let n=0,mx=0,my=0,sxx=0,syy=0,sxy=0;
+  for(let yy=Math.max(0,y-R);yy<=Math.min(h-1,y+R);yy++)for(let xx=Math.max(0,x-R);xx<=Math.min(w-1,x+R);xx++){if(!fg[yy*w+xx])continue;n++;mx+=xx;my+=yy;sxx+=xx*xx;syy+=yy*yy;sxy+=xx*yy}
+  if(n<4)return null;mx/=n;my/=n;const cxx=sxx/n-mx*mx,cyy=syy/n-my*my,cxy=sxy/n-mx*my,th=.5*Math.atan2(2*cxy,cxx-cyy),vx=Math.cos(th),vy=Math.sin(th);
+  const wv=profW(g,w,h,x,y,-vy,vx,Math.max(4,2.5*est));return wv&&wv>.5&&wv<est*2.5?wv:null}
+function thinSk(m,w,h){const a=m.slice(),del=[];let ch=true;while(ch){ch=false;for(let ps=0;ps<2;ps++){del.length=0;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!a[i])continue;const p2=a[i-w],p3=a[i-w+1],p4=a[i+1],p5=a[i+w+1],p6=a[i+w],p7=a[i+w-1],p8=a[i-1],p9=a[i-w-1],B=p2+p3+p4+p5+p6+p7+p8+p9;if(B<2||B>6)continue;
+    const T=(!p2&&p3)+(!p3&&p4)+(!p4&&p5)+(!p5&&p6)+(!p6&&p7)+(!p7&&p8)+(!p8&&p9)+(!p9&&p2);if(T!==1)continue;if(ps===0?(p2&&p4&&p6)||(p4&&p6&&p8):(p2&&p4&&p8)||(p2&&p6&&p8))continue;del.push(i)}
+  if(del.length){ch=true;for(const i of del)a[i]=0}}}return a}
+function emergences(fg,w,h,x0,y0,u,ins,hairs,g,D,signs){const sk=thinSk(fg,w,h),nb=i=>{const o=[];const x=i%w,y=(i-x)/w;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const q=yy*w+xx;if(sk[q])o.push(q)}return o};
+  const dv=[];for(let i=0;i<w*h&&dv.length<20000;i+=7)if(sk[i])dv.push(D[i]);dv.sort((a,b)=>a-b);const wPx=dv.length?Math.max(1,2*dv[dv.length>>1]-1):60/u,spur=Math.max(3,0.8*wPx),margin=Math.max(6,2*wPx,80/u),maxSt=Math.ceil(4000/u);
+  const nearEdge=(x,y)=>{for(const[dx,dy]of[[margin,0],[-margin,0],[0,margin],[0,-margin]]){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h||!ins(xx,yy))return true}return false};
+  const cn=i=>{const x=i%w,y=(i-x)/w;if(x<1||y<1||x>=w-1||y>=h-1)return 0;const r=[sk[i-w],sk[i-w+1],sk[i+1],sk[i+w+1],sk[i+w],sk[i+w-1],sk[i-1],sk[i-w-1]];let t=0;for(let k=0;k<8;k++)if(!r[k]&&r[(k+1)%8])t++;return t};
+  const trace=e=>{let cur=e,len=0;const path=[e],vis=new Set([e]);while(len<maxSt){if(len>0&&cn(cur)>=3)return{path,end:'junction',cur};const n=nb(cur).filter(q=>!vis.has(q));if(!n.length)return{path,end:'free',cur};
+    n.sort((a,b)=>{const ax=a%w-cur%w,ay=((a-a%w)-(cur-cur%w))/w,bx=b%w-cur%w,by=((b-b%w)-(cur-cur%w))/w;return Math.abs(ax)+Math.abs(ay)-Math.abs(bx)-Math.abs(by)});cur=n[0];vis.add(cur);path.push(cur);len++}return{path,end:'open',cur}};
+  for(let it=0;it<3;it++){let cut=0;for(let i=0;i<w*h;i++){if(!sk[i]||cn(i)!==1)continue;const t=trace(i);if(t.end==='junction'&&t.path.length<spur){for(const q of t.path)if(q!==t.cur)sk[q]=0;cut++}}if(!cut)break}
+  const ends=[];for(let i=0;i<w*h;i++)if(sk[i]&&cn(i)===1)ends.push(i);
+  const used=new Set(),pts=[];
+  for(const e of ends){if(used.has(e))continue;{const x=e%w,y=(e-x)/w;if(nearEdge(x,y))continue}const t=trace(e);
+    if(t.end==='free'){used.add(t.cur);if(t.path.length<spur)continue}
+    let path=t.path,rg=false;
+    if(t.end==='free'&&path.length*u>=150&&path.length*u<=cfg.rgLen*1000&&!nearEdge(t.cur%w,(t.cur-t.cur%w)/w)){
+      const wAt=f=>{const n=path.length,i=Math.min(n-2,Math.max(1,Math.round(f*(n-1)))),a=path[i-1],b=path[i+1],ax=a%w,ay=(a-ax)/w,bx=b%w,by=(b-bx)/w,L=Math.hypot(bx-ax,by-ay);if(!L)return null;const c=path[i],cx=c%w,cy=(c-cx)/w;return profW(g,w,h,cx,cy,-(by-ay)/L,(bx-ax)/L,Math.max(4,2.5*wPx))};
+      const w1=wAt(.2),w2=wAt(.8);if(w1&&w2){if(w2>w1)path=path.slice().reverse();rg=Math.min(w1,w2)<.8*Math.max(w1,w2)}}
+    const e2=path[0],x=e2%w,y=(e2-x)/w;pts.push({x,y,path,rg})}
+  const merged=[],mr=40/u;for(const p of pts)if(!merged.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<mr))merged.push(p);
+  const out=[];
+  for(const p of merged){if(p.rg)signs.push({x:x0+p.x,y:y0+p.y,k:'rg',auto:1});let de=null;const pa=p.path||[];
+    const ws=[];for(const dist of[100,150,220]){const ix=Math.min(pa.length-1,Math.max(2,Math.round(dist/u)));if(ix<2)continue;const a=pa[0],b=pa[ix],ax=a%w,ay=(a-ax)/w,bx=b%w,by=(b-bx)/w,L=Math.hypot(bx-ax,by-ay);if(!L)continue;
+      const vx=(bx-ax)/L,vy=(by-ay)/L,wv=profW(g,w,h,bx,by,-vy,vx,Math.max(4,2.5*wPx));if(wv&&wv>.5&&wv<3*wPx)ws.push(wv)}
+    if(ws.length)de=Math.min(...ws)*u;
+    out.push(de?{x:x0+p.x,y:y0+p.y,f:'a',t:de<cfg.c1?'v':'t',de,auto:1,em:1}:{x:x0+p.x,y:y0+p.y,f:'a',t:'t',auto:1,em:1})}
+  const dd=out.filter(m=>m.de).map(m=>m.de).sort((a,b)=>a-b),md=dd.length?dd[dd.length>>1]:0;for(const m of out){if(md&&m.de>1.8*md){delete m.de;m.t='t'}hairs.push(m)}}
+function lab(r,g,b){const q=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4},R=q(r),G=q(g),B=q(b),h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  const X=h((R*.4124+G*.3576+B*.1805)/.95047),Y=h(R*.2126+G*.7152+B*.0722),Z=h((R*.0193+G*.1192+B*.9505)/1.08883);return[116*Y-16,500*(X-Y),200*(Y-Z)]}
+function autoAll(){const u=umpx();const r=roiBox(),x0=Math.max(0,Math.round(r.x)),y0=Math.max(0,Math.round(r.y)),w=Math.min(A.src.width-x0,Math.round(r.w)),h=Math.min(A.src.height-y0,Math.round(r.h)),CR=isC(A.roi)?A.roi:null,ins=(x,y)=>!CR||(x+x0-CR.cx)**2+(y+y0-CR.cy)**2<=CR.r*CR.r,N=w*h,unsh=U.prot==='sin';
+  const d=A.src.getContext('2d').getImageData(x0,y0,w,h).data,g=new Float32Array(N),L=new Float32Array(N),Ca=new Float32Array(N),Cb=new Float32Array(N);
+  for(let i=0;i<N;i++){const R=d[4*i],G=d[4*i+1],B=d[4*i+2];g[i]=.3*R+.59*G+.11*B;const c=lab(R,G,B);L[i]=c[0];Ca[i]=c[1];Cb[i]=c[2]}
+  const mg=integ(g,w,h),mL=integ(L,w,h),mA=integ(Ca,w,h),mB=integ(Cb,w,h),rw=Math.max(4,Math.round(250/u)),rb=Math.max(6,Math.round(500/u)),k=+$('#sens').value/100;
+  const fg=new Uint8Array(N),ym=new Uint8Array(N),rm=new Uint8Array(N);let skin=0,scl=0,aSum=0,aN=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!ins(x,y))continue;const i=y*w+x,v=g[i],aa=mA(x,y,rb);if(v>12&&v<mg(x,y,rw)*(1-k)&&Ca[i]-aa<=cfg.kr){fg[i]=1;continue}const l=L[i];if(l<25||l>97)continue;
+    const la=mL(x,y,rb),bb=mB(x,y,rb);skin++;if(l<=95&&l>=40){aSum+=Ca[i];aN++}
+    if(l-la>cfg.ks&&Math.hypot(Ca[i],Cb[i])<12)scl++;
+    if(Cb[i]-bb>cfg.ky&&l>45&&Ca[i]-aa<8)ym[i]=1;if(Ca[i]-aa>cfg.kr&&l<85)rm[i]=1}
+  const D=dtf(fg,w,h),hairs=[],signs=[],u2=u*u;
+  comps(fg,w,h,c=>{const au=c.a*u2;if(au<1200||au>400000)return;
+    const rd=[];for(const j of c.px){const x=j%w,y=(j-x)/w,v=D[j];if((x===0||D[j-1]<=v)&&(x===w-1||D[j+1]<=v)&&(y===0||D[j-w]<=v)&&(y===h-1||D[j+w]<=v))rd.push(v)}
+    rd.sort((p,q)=>p-q);const med=rd.length?rd[rd.length>>1]:c.a/c.len/2,estPx=Math.max(1,2*med-1),len=c.len*u;
+    const rp=c.px.filter(j=>{const v=D[j];return v>=med-.01&&v<=med+1.01}),ws=[],stp=Math.max(1,Math.floor(rp.length/9));
+    for(let t=0;t<rp.length&&ws.length<9;t+=stp){const j=rp[t],x=j%w,y=(j-x)/w,wv=fwhmPx(g,fg,w,h,x,y,estPx);if(wv)ws.push(wv)}
+    ws.sort((p,q)=>p-q);const wid=(ws.length>=3?ws[ws.length>>1]:estPx)*u;if(wid>220)return;
+    if(unsh&&c.round>.55&&len<220){signs.push({x:x0+c.mx,y:y0+c.my,k:'bd',auto:1});return}
+    if(unsh)return;hairs.push({x:x0+c.mx,y:y0+c.my,f:len/1000>=cfg.len?'a':'te',t:wid<cfg.c1?'v':'t',de:wid,le:len,auto:1})});
+  const blob=(m,k,amin,amax)=>comps(m,w,h,c=>{const au=c.a*u2;if(au<amin||au>amax||c.fill<.45||Math.max(c.bw,c.bh)/Math.min(c.bw,c.bh)>2.2)return;signs.push({x:x0+c.mx,y:y0+c.my,k,auto:1})});
+  blob(ym,'ya',Math.PI*30*30,Math.PI*300*300);blob(rm,'rd',Math.PI*25*25,Math.PI*250*250);
+  if(unsh)emergences(fg,w,h,x0,y0,u,ins,hairs,g,D,signs);
+  return{hairs,signs,scPct:skin?100*scl/skin:null,ery:aN>500?aSum/aN:null}}
+$('#bDetect').addEventListener('click',()=>{if(!A){msg('Carga antes una foto');return}if(!umpx()){msg('Calibra antes: el análisis necesita la escala');return}
+  msg('Analizando…');setTimeout(()=>{let R;try{R=autoAll()}catch(e){msg('No se pudo analizar la imagen: '+e.message);return}
+    snap();A.markers=A.markers.filter(m=>!(m.auto&&inRoi(m))).concat(R.hairs);A.signs=A.signs.filter(s=>!(s.auto&&inRoi(s))).concat(R.signs);A.ery=R.ery;A.scPct=R.scPct;
+    draw();renderStats();const sc=Object.keys(SG).filter(t=>R.signs.some(s=>s.k===t)).map(t=>SG[t][0].toLowerCase()+' '+R.signs.filter(s=>s.k===t).length).join(', ');
+    msg(U.prot==='sin'?`${R.hairs.length} emergencias${sc?', '+sc:''}. Revisa: quita las falsas y añade las que falten.`:`${R.hairs.length} pelos${sc?', '+sc:''}. Revisa y corrige.`)},40)});
+$('#bZoomIn').addEventListener('click',()=>{const r=A&&A.roi,u=umpx();if(!isC(r)||!A.orig){msg('Selecciona antes un área circular');return}if(!u){msg('Calibra antes');return}
+  const k=A.k;if(k>.98){msg('Esta foto ya está a resolución completa: no hay más detalle que recuperar.');return}
+  const cxN=r.cx/k,cyN=r.cy/k,rN=r.r/k,dN=2*rN,s=Math.min(MAXS,Math.round(dN)),q=s/dN,c=document.createElement('canvas');c.width=s;c.height=s;
+  const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,s,s);g.drawImage(A.orig,cxN-rN,cyN-rN,dN,dN,0,0,s,s);
+  const ox=cxN-rN,oy=cyN-rN,T=o=>({...o,x:(o.x/k-ox)*q,y:(o.y/k-oy)*q});
+  A.zoom={prev:{src:A.src,markers:A.markers.filter(m=>!inRoi(m)),signs:A.signs.filter(z=>!inRoi(z)),roi:A.roi,um:A.um},k,ox,oy,q,gain:q/k};
+  A.markers=A.markers.filter(inRoi).map(T);A.signs=A.signs.filter(inRoi).map(T);A.um=u*k/q;A.src=c;A.roi={cx:s/2,cy:s/2,r:s/2-1};A.meas=[];A.hist=[];A.pend=null;
+  renderImg();msg(`Sección a resolución completa: ×${fx(q/k,1)} píxeles reales. Repite aquí el análisis automático.`)});
+$('#bZoomOut').addEventListener('click',()=>{const Z=A&&A.zoom;if(!Z)return;const inv=o=>({...o,x:(o.x/Z.q+Z.ox)*Z.k,y:(o.y/Z.q+Z.oy)*Z.k});
+  A.markers=Z.prev.markers.concat(A.markers.map(inv));A.signs=Z.prev.signs.concat(A.signs.map(inv));A.src=Z.prev.src;A.roi=Z.prev.roi;A.um=Z.prev.um;A.zoom=null;A.meas=[];A.hist=[];A.pend=null;renderImg()});
+$('#bUndo').addEventListener('click',()=>{if(!A)return;const h=A.hist.pop();if(!h){msg('Nada que deshacer');return}const o=JSON.parse(h);A.markers=o.m;A.signs=o.s||[];A.roi=o.r;A.meas=o.me;A.pend=null;draw();renderStats()});
+$('#bClear').addEventListener('click',()=>{if(!A||(!A.markers.length&&!A.signs.length))return;snap();A.markers=[];A.signs=[];A.meas=[];draw();renderStats();msg('Marcas borradas (puedes deshacer)')});
+$('#bIDel').addEventListener('click',()=>{if(!A)return;delete IM[S.zone];useZone();C.pts=[];render();msg('Foto quitada de '+S.zone)});
+$('#bIImg').addEventListener('click',()=>{if(!A)return;$('#dImg').src=cv.toDataURL('image/jpeg',.9);try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}});
+$('#dClose').addEventListener('click',()=>$('#dlg').close());
+$('#roiMm').addEventListener('change',e=>{cfg.roiMm=Math.max(0,+e.target.value||0);LS.set('trc_cfg',cfg);iHint()});
+function renderImg(){useZone();$('#iEmpty').hidden=!!A;cv.hidden=!A;['bUndo','bClear','bIImg','bIDel','bDetect'].forEach(i=>$('#'+i).hidden=!A);$('#pProt').value=U.prot;segVis();iHint();
+  $('#calNow').textContent=cal?`lado largo de la foto ${fx(cal.fieldUm/1000,2)} mm${A&&umpx()?` · ${fx(umpx(),1)} µm por píxel`:''}`:'sin calibrar';
+  if(!$('#scale').contains(document.activeElement)){$('#cField').value=cal?+(cal.fieldUm/1000).toFixed(2):'';$('#sC1').value=cfg.c1+', '+cfg.c2;$('#sHdd').value=cfg.hdd;$('#sFu').value=cfg.fu;$('#sRg').value=cfg.rgLen;$('#sLen').value=cfg.len;$('#sKy').value=cfg.ky;$('#sKr').value=cfg.kr;$('#sKs').value=cfg.ks;$('#sEry').value=cfg.eryT.join(', ');$('#sSc').value=cfg.scT.join(', ')}
+  $('#roiMm').value=cfg.roiMm||'';$('#bZoomIn').hidden=!(A&&isC(A.roi)&&A.orig&&!A.zoom);$('#bZoomOut').hidden=!(A&&A.zoom);
+  if(A){if(cv.width!==A.src.width||cv.height!==A.src.height){cv.width=A.src.width;cv.height=A.src.height}zoomCss();draw()}renderStats()}
+$('#bCal').addEventListener('click',()=>{let fu=null;const mm=num($('#cMm').value),fm=num($('#cField').value);
+  if(A&&!A.zoom&&C.pts.length===2){const px=Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y);if(!(mm>0)||px<20){msg('Marca dos puntos más separados');return}fu=mm*1000/px*Math.max(A.src.width,A.src.height)}
+  else if(fm>0)fu=fm*1000;
+  if(!fu){msg('Marca dos puntos en la regla con «Calibrar» o escribe el lado largo de la foto');return}
+  cal={fieldUm:fu,basis:'long',date:today()};LS.set('trc_cal',cal);C.pts=[];if(U.mode==='cal')U.mode='mark';$('#bCal').blur();renderImg();msg('Escala guardada')});
+$('#bCfg').addEventListener('click',()=>{const c=$('#sC1').value.split(/[;,\s]+/).map(Number);if(c.length===2&&c[0]>0&&c[0]<c[1]){cfg.c1=c[0];cfg.c2=c[1];Object.values(IM).forEach(I=>I.markers.forEach(m=>{const dm=m.d||m.de;if(dm)m.t=dm<cfg.c1?'v':'t'}))}
+  cfg.hdd=Math.max(20,+$('#sHdd').value||60);cfg.fu=Math.max(30,+$('#sFu').value||120);cfg.rgLen=Math.max(.5,+$('#sRg').value||2);cfg.len=Math.max(0,+$('#sLen').value||0);cfg.ky=+$('#sKy').value||8;cfg.kr=+$('#sKr').value||10;cfg.ks=+$('#sKs').value||12;
+  const t3=(v,d)=>{const a=v.split(/[;,\s]+/).map(Number).filter(x=>isFinite(x)&&x>=0);return a.length===3&&a[0]<a[1]&&a[1]<a[2]?a:d};cfg.eryT=t3($('#sEry').value,cfg.eryT);cfg.scT=t3($('#sSc').value,cfg.scT);
+  LS.set('trc_cfg',cfg);$('#bCfg').blur();renderImg();msg('Umbrales guardados')});
+
+$('#zones').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.zone=b.dataset.z;render()});
+function renderChips(){const q=norm($('#fq').value.trim()),z=S.zone,zs=zones();
+  $('#chips').innerHTML=CATS.map(([c,t])=>{const it=FD.filter(f=>f.c===c&&(!q||norm(f.l+' '+f.d).includes(q)));if(!it.length)return'';const n=it.filter(f=>hz(f.id,z)).length;
+    return `<section class="cg"><h3>${t}${n?` <span>· ${n} en ${esc(z.toLowerCase())}</span>`:''}</h3><div class="chips">${it.map(f=>{const on=hz(f.id,z),o=zs.filter(x=>x!==z&&hz(f.id,x)).map(x=>ZA[x]).join(' ');return `<button class="chip${on?' on':''}" data-f="${f.id}" aria-pressed="${on}">${esc(f.l)}${o?`<small title="Marcado también en otras zonas">${o}</small>`:''}</button>`}).join('')}</div></section>`}).join('')||'<p class="hint">Ningún hallazgo coincide con la búsqueda.</p>'}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const id=b.dataset.f,a=zf(S.zone);const i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);$('#info').innerHTML=infoTxt(id);render()});
+$('#chips').addEventListener('mouseover',e=>{const b=e.target.closest('[data-f]');if(b)$('#info').innerHTML=infoTxt(b.dataset.f)});
+$('#chips').addEventListener('focusin',e=>{const b=e.target.closest('[data-f]');if(b)$('#info').innerHTML=infoTxt(b.dataset.f)});
+$('#fq').addEventListener('input',renderChips);
+$('#bClrZ').addEventListener('click',()=>{if(!(S.F[S.zone]||[]).length)return;S.F[S.zone]=[];render();msg('Zona limpiada')});
+function renderMeasures(){const on=S.pat==='dif';$('#mBlk').hidden=!on;if(!on)return;const Z=zones();
+  if(!$('#mTab').dataset.built||$('#mTab').dataset.built!==Z.join()){$('#mTab').innerHTML=`<thead><tr><th>Parámetro</th>${Z.map(z=>`<th>${z}</th>`).join('')}</tr></thead><tbody>${MP.map(([p,t])=>`<tr><td>${t}</td>${Z.map(z=>`<td><input data-z="${z}" data-p="${p}" inputmode="decimal" aria-label="${t}, ${z}"></td>`).join('')}</tr>`).join('')}</tbody>`;$('#mTab').dataset.built=Z.join()}
+  $$('#mTab input').forEach(i=>{const z=i.dataset.z,p=i.dataset.p,v=(S.M[z]||{})[p];if(document.activeElement!==i)i.value=v??'';const n=num(v);i.classList.toggle('hi',n!=null&&((p==='thin'&&n>20)||(p==='fu1'&&n>(FU1N[z]||35))||(p==='peri'&&n>15)))});
+  const{det,q}=quant();let h='';
+  if(det.rak){const R=det.rak,li=c=>`<li><span class="${c[1]===true?'ok':c[1]===false?'no':'nd'}">${c[1]===true?'✓':c[1]===false?'✗':'–'}</span><span>${c[0]}</span><span>${c[2]}</span></li>`;
+    h+=`<p class="ver">Criterios de Rakowska (AGA femenina): ${q.rak?`cumple (${R.nM} mayores, ${R.nm} menores)`:q.rak===false?`no cumple (${R.nM} mayores, ${R.nm} menores)`:'faltan medidas'}</p><ul class="crit">${R.M.map(c=>li([c[0]].concat(c.slice(1)).map((x,i)=>i===0?'Mayor · '+x:x))).join('')}${R.m.map(c=>li([c[0]].concat(c.slice(1)).map((x,i)=>i===0?'Menor · '+x:x))).join('')}</ul><p class="hint">Hacen falta 2 mayores, o 1 mayor y 2 menores; especificidad del 98 % frente a efluvio telógeno crónico. Definidos a 20–70×: con 10× son orientativos.</p>`}
+  else h+=`<p class="hint">En varones el diagnóstico de AGA suele ser clínico; se usan los criterios simplificados del algoritmo 3-A (Atlas cap. 40).</p>`;
+  $('#rak').innerHTML=h}
+$('#mTab').addEventListener('input',e=>{const i=e.target.closest('input');if(!i)return;const z=i.dataset.z,p=i.dataset.p;(S.M[z]||(S.M[z]={}))[p]=i.value;render(true)});
+function warnings(L){const pr=present(),w=[],top=L[0],lv=id=>(L.find(x=>x.e.id===id)||{}).l||0;
+  if(pr.has('bd')&&top&&['aga','te'].includes(top.e.id))w.push('Los puntos negros no aparecen en la AGA ni en el efluvio telógeno: busca una causa asociada (Atlas tabla 3.1).');
+  if(pr.size&&[...pr].every(i=>['yd','ydi','bd','emp'].includes(i)))w.push('La sola presencia de puntos amarillos o negros no diferencia entre enfermedades (Atlas cap. 40).');
+  if(pr.has('wdp')&&ph(S)>=4)w.push('Los puntos blancos en cabeza de alfiler son normales en fototipos IV–VI.');
+  if(lv('aga')>=2&&['aa','ttm','fapd','lpp','ffa'].some(k=>lv(k)>=2))w.push('La AGA afecta al 42–80 % de la población y puede enmascarar otra alopecia (Atlas recuadro 17.2).');
+  if(lv('aga')>=1&&lv('te')>=1)w.push('El efluvio telógeno y la AGA coexisten con frecuencia.');
+  if(S.pat==='dif'&&['dl4','hand'].includes(S.dev))w.push('A 10× los criterios cuantitativos, definidos a 20–70×, son orientativos.');
+  if(S.pat==='dif'&&S.F.Frontal&&S.F.Frontal.length&&!(S.F.Occipital||[]).length&&!(S.M.Occipital&&Object.values(S.M.Occipital).some(v=>v!==''&&v!=null)))w.push('Explora también occipital y una zona temporal: la AGA se define por el predominio frontal (Atlas cap. 42).');
+  if(S.mode.endsWith('-i')&&(pr.has('sw')||pr.has('sy')||pr.has('pfs')))w.push('La descamación se valora mejor en seco: la inmersión la atenúa.');
+  if(top&&top.e.id==='tin'&&top.l>=2)w.push('Confirma con examen micológico antes de tratar.');
+  if(top&&top.e.id==='pso'&&top.l>=2)w.push('Puedes cuantificar la gravedad en la pestaña VSCAPSI.');
+  if(S.pat==='cic')w.push('En alopecia cicatricial, explora y biopsia el borde con pelo y actividad, no la zona ya cicatricial (Miteva cap. 5).');
+  return w}
+function render(light){if(!light){renderZones();renderChips();renderImg()}renderMeasures();
+  const L=evaluate(),A=algo(),top=L[0]&&L[0].l>0?L[0]:null;
+  $('#tName').textContent=top?top.n:'Sin hallazgos suficientes';$('#tLv').textContent=top?'Sospecha '+LVL[top.l].toLowerCase():'Marca hallazgos';$('#tLv').className='lv'+(top?' l'+top.l:'');
+  $('#tAct').hidden=!(top&&top.act);if(top&&top.act)$('#tAct').textContent=top.act;
+  $('#aHead').textContent=A.ch;$('#path').innerHTML=A.st.map(s=>`<li class="${s.v?'y':'n'}">${esc(s.t)}<i>${s.v?'Sí':'No'}</i>${s.note?` <span style="color:#8b979d;font-size:13px">(${s.note})</span>`:''}</li>`).join('')+`<li class="end">${esc(A.end)}</li>`;
+  const D=L.filter(x=>x.l>0).slice(0,5);
+  $('#dd').innerHTML=D.length?D.map(x=>`<li><div class="dt"><b>${esc(x.n)}</b><span class="lv l${x.l}">${LVL[x.l]}</span></div><ul>${x.fv.slice(0,4).map(t=>`<li class="fv">${esc(t)}</li>`).join('')}${x.cn.slice(0,2).map(t=>`<li class="cn">${esc(t)}</li>`).join('')}${x.act?`<li class="nt">${esc(x.act)}</li>`:''}</ul></li>`).join(''):'<li class="nt" style="color:#8b979d">Aún no hay hallazgos que apoyen una entidad concreta.</li>';
+  const bxs=D.filter(x=>x.e.bx&&x.l>=2).slice(0,2);$('#bxH').hidden=$('#bx').hidden=!bxs.length;$('#bx').innerHTML=bxs.map(x=>`<b style="color:#eef2f3">${esc(x.n)}:</b> ${esc(x.e.bx)}`).join('<br>');
+  $('#warn').innerHTML=warnings(L).map(t=>`<p class="warn">${esc(t)}</p>`).join('');
+  $('#mTxt').textContent=top?`${top.n} · ${LVL[top.l].toLowerCase()}`:'Sin sospecha todavía';
+  LS.set('trc_cur',S)}
+
+/* ---------- report ---------- */
+function report(){const L=evaluate(),A=algo(),{q,det}=quant(),D=L.filter(x=>x.l>0).slice(0,4),dev=$('#pDev').selectedOptions[0].textContent,mode=$('#pMode').selectedOptions[0].textContent.toLowerCase();
+  const lines=[`Informe tricoscópico (forma breve) · ${S.date}`,`Paciente: ${S.code||'sin código'} · ${S.sex==='F'?'mujer':'varón'}${S.age?`, ${S.age} años`:''} · fototipo ${S.ph}`];
+  const cl=[`patrón de ${PATN[S.pat]}`];if(S.loc.length)cl.push('localización '+S.loc.map(k=>LOC.find(x=>x[0]===k)[1].toLowerCase()).join(', '));if(S.dur)cl.push(S.dur==='cro'?'evolución de más de 6 meses':'evolución de menos de 6 meses');
+  if(S.pull)cl.push('tracción: '+$('#cPull').selectedOptions[0].textContent.toLowerCase());if(S.hx.length)cl.push(S.hx.map(k=>HX.find(x=>x[0]===k)[1].toLowerCase()).join(', '));
+  lines.push('Anamnesis y clínica: '+cl.join('; ')+'.'+(S.anam?' '+S.anam:''),`Equipo: ${dev}, ${mode}.`,'Hallazgos tricoscópicos:');
+  zones().forEach(z=>{const a=S.F[z]||[];lines.push(`- ${z}: ${a.length?a.map(i=>FL[i].l.toLowerCase()).join(', '):'sin alteraciones marcadas'}.`);if(IM[z]){const s=zStats(z);if(s.n)lines.push(`  Foto ${z.toLowerCase()}: ${s.n} pelos${s.area?` en ${fx(s.area,2)} cm², densidad ${fx(s.dens)}/cm² (terminales ${fx(s.densT)}, vellos ${fx(s.densV)})`:''}${s.nAll?`; grosor medio ${fx(s.meanAll)} µm, finos <30 µm ${fx(s.p30,1)} %, CV ${fx(s.cvar,0)} %`:''}${s.nu?`; ${fx(s.hpu,2)} pelos por unidad, unidades de 1 pelo ${fx(s.p1,0)} %`:''}${s.pA!=null&&U.prot==='ras'?`; anágeno ${fx(s.pA,1)} %, telógeno ${fx(s.pT,1)} %`:''}${s.rate?`; ${fx(s.rate,2)} mm/día`:''}.`)}});
+  if(S.pat==='dif'){const ms=zones().map(z=>{const t=MP.filter(([p])=>mv(z,p)!=null).map(([p,t])=>`${t.replace(/ \(.*\)/,'').toLowerCase()} ${fx(mv(z,p),0)}${p==='thick'?' µm':p==='yd'?'':' %'}`);return t.length?`${z}: ${t.join(', ')}`:null}).filter(Boolean);
+    if(ms.length)lines.push('Medidas: '+ms.join(' · ')+'.');if(det.rak&&q.rak!=null)lines.push(`Criterios de Rakowska: ${q.rak?'cumple':'no cumple'} (${det.rak.nM} mayores, ${det.rak.nm} menores).`)}
+  lines.push(`Algoritmo 3-A (${A.ch}): ${A.st.map(s=>`${s.t.replace(/[¿?]/g,'')} ${s.v?'sí':'no'}`).join('; ')} → ${A.end}.`);
+  lines.push('Orientación tricoscópica: '+(D.length?D.map(x=>`${x.n} (sospecha ${LVL[x.l].toLowerCase()}${x.act?', '+x.act.toLowerCase():''})`).join('; '):'sin hallazgos que apoyen una entidad concreta')+'.');
+  const bx=D.find(x=>x.e.bx&&x.l>=2);if(bx&&['cic','foc'].includes(S.pat))lines.push(`Si se biopsia: ${bx.e.bx}`);
+  lines.push('Conclusión clínica: '+(S.con||'pendiente')+'.');
+  return lines.join('\n')}
+async function copy(t){try{await navigator.clipboard.writeText(t);msg('Copiado');return true}catch(e){const ta=$('#fallback');ta.hidden=false;ta.value=t;ta.focus();ta.select();msg('Selecciona el texto y cópialo');return false}}
+$('#bCopy').addEventListener('click',()=>copy(report()));
+$('#bSave').addEventListener('click',()=>{if(!S.code.trim()){msg('Escribe un código de paciente');$('#pCode').focus();return}const L=evaluate().filter(x=>x.l>0);
+  hist.push({id:Date.now().toString(36),code:S.code.trim(),date:S.date||today(),pat:S.pat,top:L[0]?L[0].n:'—',lv:L[0]?L[0].l:0,act:L[0]?L[0].act:null,S:JSON.parse(JSON.stringify(S)),demo:S.demo});
+  msg(LS.set('trc_hist',hist)?'Evaluación guardada en este dispositivo':'No se pudo guardar: copia el informe')});
+$('#bNew').addEventListener('click',()=>{S=blank();sync();render();window.scrollTo({top:0});msg('Evaluación nueva')});
+$('#bDemo').addEventListener('click',()=>{S=DEMO();sync();render();msg('Caso de ejemplo cargado')});
+$('#mGo').addEventListener('click',()=>$('#res').scrollIntoView({behavior:'smooth'}));
+
+/* ---------- tabs ---------- */
+function show(t){$$('section.view').forEach(s=>s.hidden=s.id!=='v-'+t);$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$('#mbar').style.visibility=t==='ev'?'':'hidden';if(t==='gl')renderGl();if(t==='hi')renderHist();if(t==='vs')renderVs()}
+$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
+
+/* ---------- glossary ---------- */
+let gMode='f';$('#gMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gMode=b.dataset.v;syncSeg('gMode',gMode);renderGl()});
+$('#gq').addEventListener('input',renderGl);
+function renderGl(){const q=norm($('#gq').value.trim());
+  if(gMode==='f'){$('#gOut').innerHTML=CATS.map(([c,t])=>{const it=FD.filter(f=>f.c===c&&(!q||norm(f.l+' '+f.d+' '+seenIn(f.id).map(x=>x[0]).join(' ')).includes(q)));if(!it.length)return'';
+    return `<h2 style="font-size:20px;margin:22px 0 4px">${t}</h2><div class="gl">${it.map(f=>{const si=seenIn(f.id);return `<div class="gi"><b>${esc(f.l)}</b><p class="sn">${esc(f.d)}</p>${si.length?`<p>Se ve en: ${si.map(([n,w])=>esc(n)+(w>=3?' (característico)':'')).join(', ')}</p>`:''}</div>`}).join('')}</div>`}).join('')||'<p class="hint">Sin resultados.</p>';return}
+  const G=[['dif','Alopecia difusa no cicatricial'],['foc','Alopecia focal no cicatricial'],['cic','Alopecia cicatricial'],['inf','Inflamación del cuero cabelludo'],['tal','Displasias del tallo']];
+  const ls=(e,f)=>e.w.filter(f).map(([i])=>FL[i].l.toLowerCase()).join(', ');
+  $('#gOut').innerHTML=G.map(([g,t])=>{const it=ENT.filter(e=>e.p[0]===g&&(!q||norm(e.n+' '+(e.nt||'')+' '+e.w.map(x=>FL[x[0]].l).join(' ')).includes(q)));if(!it.length)return'';
+    return `<h2 style="font-size:20px;margin:22px 0 8px">${t}</h2><div class="gl">${it.map(e=>`<div class="card"><h3>${esc(e.n)}</h3>${ls(e,x=>x[1]>=3)?`<p><b>Muy característico:</b> ${esc(ls(e,x=>x[1]>=3))}</p>`:''}${ls(e,x=>x[1]>0&&x[1]<3)?`<p><b>Compatible:</b> ${esc(ls(e,x=>x[1]>0&&x[1]<3))}</p>`:''}${ls(e,x=>x[1]<0)?`<p><b>En contra:</b> ${esc(ls(e,x=>x[1]<0))}</p>`:''}${e.nt?`<p>${esc(e.nt)}</p>`:''}${e.bx?`<p><b>Biopsia:</b> ${esc(e.bx)}</p>`:''}<p class="hint">${esc(e.src)}</p></div>`).join('')}</div>`}).join('')||'<p class="hint">Sin resultados.</p>'}
+
+/* ---------- VSCAPSI ---------- */
+const VA=[['L','Izquierda',.18],['R','Derecha',.18],['F','Frontal',.40],['B','Posterior',.24]],VP=[['rd','Puntos rojos'],['hp','Asas'],['rg','Anillos globulares rojos']];
+let V=LS.get('trc_vs',null)||{L:{e:2,d:2,v:['rd']},R:{e:1,d:2,v:['rd']},F:{e:1,d:1,v:[]},B:{e:3,d:3,v:['rd','rg']}};
+function vsCalc(){return VA.map(([k,t,w])=>{const a=V[k],sub=a.e+a.d+a.v.length;return{k,t,w,sub,c:w*sub}})}
+function renderVs(){$('#vsG').innerHTML=VA.map(([k,t,w])=>{const a=V[k];return `<div class="card"><h3>${t} <span class="hint">· ${Math.round(w*100)} %</span></h3><span class="lab">Eritema</span><div class="seg" data-a="${k}" data-x="e">${[0,1,2,3,4].map(n=>`<button data-v="${n}" aria-pressed="${a.e===n}">${n}</button>`).join('')}</div><span class="lab" style="margin-top:8px">Descamación</span><div class="seg" data-a="${k}" data-x="d">${[0,1,2,3,4].map(n=>`<button data-v="${n}" aria-pressed="${a.d===n}">${n}</button>`).join('')}</div><span class="lab" style="margin-top:8px">Patrones vasculares</span><div class="tg" data-a="${k}" data-x="v">${VP.map(([p,pt])=>`<button data-v="${p}" aria-pressed="${a.v.includes(p)}">${pt}</button>`).join('')}</div></div>`}).join('');vsOut()}
+function vsOut(){const C=vsCalc(),T=C.reduce((s,x)=>s+x.c,0);$('#vsT').textContent=fx(T,1);$('#vsB').innerHTML=C.map(x=>`<div style="display:flex;justify-content:space-between;font-size:15px"><span>${x.t}: ${x.sub} × ${fx(x.w,2)}</span><b>${fx(x.c,2)}</b></div><div class="bar"><i style="width:${x.sub/11*100}%"></i></div>`).join('');LS.set('trc_vs',V)}
+$('#vsG').addEventListener('click',e=>{const b=e.target.closest('button'),g=e.target.closest('[data-a]');if(!b||!g)return;const a=V[g.dataset.a],x=g.dataset.x;if(x==='v'){const p=b.dataset.v;a.v=a.v.includes(p)?a.v.filter(y=>y!==p):[...a.v,p]}else a[x]=+b.dataset.v;renderVs()});
+$('#vsCopy').addEventListener('click',()=>{const C=vsCalc(),T=C.reduce((s,x)=>s+x.c,0);copy(`VSCAPSI ${fx(T,1)} (0–11) · `+C.map(x=>`${x.t.toLowerCase()}: E${V[x.k].e} D${V[x.k].d} PV${V[x.k].v.length}`).join('; '))});
+$('#vsClr').addEventListener('click',()=>{VA.forEach(([k])=>V[k]={e:0,d:0,v:[]});renderVs()});
+
+/* ---------- history ---------- */
+let armed=null;
+function renderHist(){const q=$('#hq').value.trim().toLowerCase(),vs=hist.filter(v=>!q||v.code.toLowerCase().includes(q)).sort((a,b)=>a.code.localeCompare(b.code)||a.date.localeCompare(b.date));
+  $('#hOut').innerHTML=vs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Paciente</th><th>Fecha</th><th>Patrón</th><th>Sospecha principal</th><th>Apoyo</th><th></th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(v.code)}${v.demo?' (ejemplo)':''}</td><td>${esc(v.date)}</td><td>${esc(PATN[v.pat]||'')}</td><td>${esc(v.top)}${v.act?' · '+esc(v.act.toLowerCase()):''}</td><td>${LVL[v.lv]||'—'}</td><td><div class="row" style="margin:0"><button data-open="${esc(v.id)}">Abrir</button><button data-del="${esc(v.id)}">${armed===v.id?'¿Borrar?':'Borrar'}</button></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Aún no hay evaluaciones guardadas'+(q?' para ese código':'')+'.</p>'}
+$('#hq').addEventListener('input',renderHist);
+$('#hOut').addEventListener('click',e=>{const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  if(o){const v=hist.find(x=>x.id===o.dataset.open);if(v){S=JSON.parse(JSON.stringify(v.S));sync();render();show('ev');msg('Evaluación abierta: los cambios se guardan como nueva')}return}
+  if(d){const id=d.dataset.del;if(armed!==id){armed=id;renderHist();return}hist=hist.filter(x=>x.id!==id);armed=null;LS.set('trc_hist',hist);renderHist()}});
+$('#bBack').addEventListener('click',()=>copy(JSON.stringify({trc:1,hist})));
+$('#bImp').addEventListener('click',()=>{try{const o=JSON.parse($('#impTxt').value);if(!o||!Array.isArray(o.hist))throw 0;const ids=new Set(hist.map(v=>v.id));let n=0;o.hist.forEach(v=>{if(v&&v.id&&v.S&&!ids.has(v.id)){hist.push(v);n++}});LS.set('trc_hist',hist);$('#impTxt').value='';renderHist();msg(`${n} evaluaciones importadas`)}catch(e){msg('El texto no es una copia de seguridad válida')}});
+
+const start=d=>{if(d&&d.S)S=d.S;sync();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')</script>
+</body></html>
