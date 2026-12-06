@@ -148,12 +148,16 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
 </div><div class="wrap grid">
 <div>
     <details class="scale blk" id="scale"><summary><span>0 · Escala del dermatoscopio · <span id="calNow"></span></span></summary>
+      <p class="hint" style="margin-top:0">Haz una foto en la que se vea la regla del dermatoscopio, con el mismo iPhone, zoom y aumento que las fotos tricoscópicas. Cárgala, toca dos marcas de la regla lo más separadas posible y escribe cuántos milímetros hay entre ellas. La escala se guarda en este dispositivo y sirve para todas las fotos hechas en las mismas condiciones; la foto de la regla no se guarda.</p>
+      <div class="row"><span class="file"><button class="pri" tabindex="-1">Cargar foto de la regla</button><input id="fRul" type="file" accept="image/*" aria-label="Cargar foto de la regla del dermatoscopio"></span><span class="inl" id="rZw" hidden>Zoom <input id="rZoom" type="range" min="1" max="6" step="0.5" value="1"></span><button id="rClr" hidden>Repetir puntos</button></div>
+      <div class="stage" id="rStage" hidden><canvas id="rcv"></canvas></div>
+      <p class="hint" id="rInfo" aria-live="polite"></p>
       <div class="fields" style="padding-bottom:12px">
-        <div><label for="cMm">Distancia real entre los dos puntos de «Calibrar» (mm)</label><input id="cMm" type="number" min="0.1" step="0.5" value="5" inputmode="decimal"></div>
-        <div><label for="cField">o lado largo de la foto, en mm de piel</label><input id="cField" type="number" min="1" step="0.1" inputmode="decimal"></div>
+        <div><label for="cMm">Milímetros entre los dos puntos</label><input id="cMm" type="number" min="0.1" step="0.5" value="10" inputmode="decimal"></div>
+        <div><label for="cField">o, sin foto de regla, lado largo de la foto en mm de piel</label><input id="cField" type="number" min="1" step="0.1" inputmode="decimal"></div>
         <div style="align-self:end"><button class="pri" id="bCal" style="width:100%">Guardar escala</button></div>
       </div>
-      <p class="hint">Fotografía una regla milimetrada con el DL4 acoplado y el mismo zoom del iPhone, cárgala en el bloque 2, elige «Calibrar» y toca dos marcas separadas 5–10 mm. Atajo sin regla: si el círculo completo del DL4 (30 mm) se ve entero en la foto, toca dos bordes opuestos del círculo y escribe 30; comprueba una vez con regla que coincide. Si ya calibraste en el Fototricograma, copia aquí su «lado largo de la foto»: la escala usa la misma base. No recortes las fotos.</p>
+      <p class="hint">Con el zoom y desplazando la imagen, pon cada punto en el centro de la marca. Cuanto más separados estén los puntos, más precisa es la escala (por ejemplo, 0 y 10 mm). No recortes las fotos: si una foto tiene otra proporción que la de la regla, la app te avisa. Si cambias de móvil, de zoom o de aumento, vuelve a calibrar. Si ya calibraste en el Fototricograma, puedes copiar aquí su «lado largo de la foto».</p>
       <div class="fields" style="padding-bottom:12px">
         <div><label for="sC1">Cortes vello / intermedio / terminal (µm)</label><input id="sC1" placeholder="30, 50"></div>
         <div><label for="sHdd">Umbral de diversidad (µm)</label><input id="sHdd" type="number" min="20" max="100" inputmode="numeric"></div>
@@ -208,7 +212,7 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
       <div id="daysBox" style="flex:0 1 150px"><label for="pDays">Días desde el rapado</label><input id="pDays" type="number" min="0" step="1" inputmode="numeric"></div>
     </div>
     <div class="row">
-      <div class="seg" data-k="mode"><button data-v="roi" aria-pressed="false">Área</button><button data-v="mark" aria-pressed="true">Marcar</button><button data-v="meas" aria-pressed="false">Grosor</button><button data-v="len" aria-pressed="false">Longitud</button><button data-v="sign" aria-pressed="false">Signos</button><button data-v="cal" aria-pressed="false">Calibrar</button></div>
+      <div class="seg" data-k="mode"><button data-v="roi" aria-pressed="false">Área</button><button data-v="mark" aria-pressed="true">Marcar</button><button data-v="meas" aria-pressed="false">Grosor</button><button data-v="len" aria-pressed="false">Longitud</button><button data-v="sign" aria-pressed="false">Signos</button></div>
       <div class="seg ph" data-k="phase"><button data-v="a" aria-pressed="true">Anágeno</button><button data-v="te" aria-pressed="false">Telógeno</button></div>
       <div class="seg" data-k="thick"><button data-v="t" aria-pressed="true">Terminal</button><button data-v="v" aria-pressed="false">Vello</button></div>
       <div class="seg" data-k="sign" id="signSeg" hidden><button data-v="ya" aria-pressed="true">Punto amarillo</button><button data-v="bd" aria-pressed="false">Punto negro</button><button data-v="ef" aria-pressed="false">Orificio vacío</button><button data-v="pp" aria-pressed="false">Peripilar</button><button data-v="ex" aria-pressed="false">Exclamación</button><button data-v="rd" aria-pressed="false">Punto rojo</button><button data-v="rg" aria-pressed="false">Recrecimiento</button></div>
@@ -617,7 +621,7 @@ function renderStats(){const box=$('#iStats');if(!A){box.innerHTML='';return}con
     ['§','Signos contados'],...Object.keys(SG).map(k=>[SG[k][0],s.sg[k]?(s.area?`${s.sg[k]} · ${fx(s.sgd[k],1)}/cm²`:String(s.sg[k])):'0']),
     ...(raz?[['§','Crecimiento'],['Longitud media de anágenos',s.meanL==null?'—':`${fx(s.meanL/1000,2)} mm${s.lSrc==='estimada'?' (estimada)':''} · n=${s.nL}`],['Velocidad',s.rate==null?(s.meanL?'indica los días':'—'):fx(s.rate,2)+' mm/día']]:[]),
     ['§','Cuero cabelludo (análisis automático)'],['Índice de eritema',s.ery==null?'—':`${fx(s.ery,1)} · grado ${grade(s.ery,cfg.eryT)}`],['Piel con escamas',s.scPct==null?'—':`${fx(s.scPct,1)} % · grado ${grade(s.scPct,cfg.scT)}`]];
-  const w=[];if(!s.u)w.push('Sin calibración: solo hay recuentos, no densidad ni grosor. Calibra en «0 · Escala del dermatoscopio».');if(A.zoom)w.push(`Analizando la sección a resolución completa (×${fx(A.zoom.gain,1)}).`);if(!A.roi)w.push('Sin área definida: se usa la imagen entera, con el borde negro del campo. Define un área.');if(s.auto)w.push('Incluye sugerencias automáticas: revísalas.');if(A.demo)w.push('Imagen de ejemplo sintética.');
+  const w=[];if(cal&&cal.ar&&!A.demo&&!A.zoom){const W=A.src.width,H=A.src.height,ar=Math.max(W,H)/Math.min(W,H);if(Math.abs(ar-cal.ar)/cal.ar>.03)w.push('Esta foto tiene otra proporción que la foto de la regla: puede estar recortada o hecha con otra cámara, y la escala no sería fiable.')}if(!s.u)w.push('Sin calibración: solo hay recuentos, no densidad ni grosor. Calibra en «0 · Escala del dermatoscopio».');if(A.zoom)w.push(`Analizando la sección a resolución completa (×${fx(A.zoom.gain,1)}).`);if(!A.roi)w.push('Sin área definida: se usa la imagen entera, con el borde negro del campo. Define un área.');if(s.auto)w.push('Incluye sugerencias automáticas: revísalas.');if(A.demo)w.push('Imagen de ejemplo sintética.');
   box.innerHTML=`<div class="tiles">${tile(fx(s.n),s.area?`pelos en ${fx(s.area,2)} cm²`:'pelos')}${tile(!s.u?'—':fx(s.dens),'densidad /cm²')}${tile(s.meanAll==null?'—':fx(s.meanAll)+' µm','grosor medio')}${tile(s.p1==null?'—':fx(s.p1,0)+' %','unidades de 1 pelo')}</div>
     <details class="all"><summary>Todos los parámetros de ${e(S.zone.toLowerCase())}</summary><div class="rows">${R.map(r=>r[0]==='§'?`<div class="sub">${r[1]}</div>`:`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
     <p class="hint">Azul: anágeno · naranja: telógeno · relleno: terminal · anillo: vello · líneas blancas: unidad folicular · rombos: signos.</p></details>
@@ -783,11 +787,30 @@ function renderImg(){useZone();$('#iEmpty').hidden=!!A;cv.hidden=!A;['bUndo','bC
   if(!$('#scale').contains(document.activeElement)){$('#cField').value=cal?+(cal.fieldUm/1000).toFixed(2):'';$('#sC1').value=cfg.c1+', '+cfg.c2;$('#sHdd').value=cfg.hdd;$('#sFu').value=cfg.fu;$('#sRg').value=cfg.rgLen;$('#sLen').value=cfg.len;$('#sKy').value=cfg.ky;$('#sKr').value=cfg.kr;$('#sKs').value=cfg.ks;$('#sEry').value=cfg.eryT.join(', ');$('#sSc').value=cfg.scT.join(', ')}
   $('#roiMm').value=cfg.roiMm||'';$('#bZoomIn').hidden=!(A&&isC(A.roi)&&A.orig&&!A.zoom);$('#bZoomOut').hidden=!(A&&A.zoom);
   if(A){if(cv.width!==A.src.width||cv.height!==A.src.height){cv.width=A.src.width;cv.height=A.src.height}zoomCss();draw()}renderStats()}
-$('#bCal').addEventListener('click',()=>{let fu=null;const mm=num($('#cMm').value),fm=num($('#cField').value);
-  if(A&&!A.zoom&&C.pts.length===2){const px=Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y);if(!(mm>0)||px<20){msg('Marca dos puntos más separados');return}fu=mm*1000/px*Math.max(A.src.width,A.src.height)}
+/* ---------- calibración con la foto de la regla ---------- */
+const RL={src:null,pts:[]},rcv=$('#rcv');
+function rDraw(){if(!RL.src)return;const g=rcv.getContext('2d'),W=RL.src.width,r=Math.max(4,W/220);g.drawImage(RL.src,0,0);
+  g.lineCap='round';RL.pts.forEach(p=>{g.strokeStyle='#000';g.lineWidth=r*.9;g.beginPath();g.moveTo(p.x-r*4,p.y);g.lineTo(p.x+r*4,p.y);g.moveTo(p.x,p.y-r*4);g.lineTo(p.x,p.y+r*4);g.stroke();g.strokeStyle='#ff2d55';g.lineWidth=r*.45;g.stroke()});
+  if(RL.pts.length===2){g.setLineDash([r*2,r*1.5]);g.strokeStyle='#ff2d55';g.lineWidth=r*.45;g.beginPath();g.moveTo(RL.pts[0].x,RL.pts[0].y);g.lineTo(RL.pts[1].x,RL.pts[1].y);g.stroke();g.setLineDash([])}
+  const n=RL.pts.length,px=n===2?Math.hypot(RL.pts[0].x-RL.pts[1].x,RL.pts[0].y-RL.pts[1].y):0,mm=num($('#cMm').value);
+  $('#rInfo').textContent=n===0?'Toca la primera marca de la regla.':n===1?'Toca la segunda marca, lo más lejos posible de la primera.':`${fx(px)} px entre los puntos${mm>0?` · ${fx(mm,1)} mm → ${fx(mm*1000/px,2)} µm por píxel en esta foto`:''}. Comprueba los milímetros y pulsa «Guardar escala».`;
+  $('#rClr').hidden=!n}
+$('#fRul').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;const im=new Image();
+  im.onload=()=>{const k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    RL.src=c;RL.pts=[];rcv.width=c.width;rcv.height=c.height;$('#rStage').hidden=false;$('#rZw').hidden=false;$('#rZoom').value=1;rcv.style.width='100%';rDraw();URL.revokeObjectURL(im.src)};
+  im.onerror=()=>msg('No se pudo abrir la imagen. Prueba a exportarla como JPEG.');im.src=URL.createObjectURL(fl)});
+$('#rZoom').addEventListener('input',()=>{const st=$('#rStage'),fx0=(st.scrollLeft+st.clientWidth/2)/st.scrollWidth,fy0=(st.scrollTop+st.clientHeight/2)/st.scrollHeight;rcv.style.width=(100*+$('#rZoom').value)+'%';st.scrollLeft=fx0*st.scrollWidth-st.clientWidth/2;st.scrollTop=fy0*st.scrollHeight-st.clientHeight/2});
+rcv.addEventListener('click',e=>{if(!RL.src)return;const r=rcv.getBoundingClientRect(),p={x:(e.clientX-r.left)*rcv.width/r.width,y:(e.clientY-r.top)*rcv.height/r.height};if(RL.pts.length>=2)RL.pts=[];RL.pts.push(p);rDraw();if(RL.pts.length===2)$('#cMm').focus({preventScroll:true})});
+$('#rClr').addEventListener('click',()=>{RL.pts=[];rDraw()});
+$('#cMm').addEventListener('input',rDraw);
+$('#bCal').addEventListener('click',()=>{let fu=null,ar=null;const mm=num($('#cMm').value),fm=num($('#cField').value);
+  if(RL.src&&RL.pts.length===2){const px=Math.hypot(RL.pts[0].x-RL.pts[1].x,RL.pts[0].y-RL.pts[1].y);if(!(mm>0)){msg('Escribe los milímetros entre los dos puntos');$('#cMm').focus();return}if(px<20){msg('Marca dos puntos más separados');return}
+    fu=mm*1000/px*Math.max(RL.src.width,RL.src.height);ar=Math.max(RL.src.width,RL.src.height)/Math.min(RL.src.width,RL.src.height)}
+  else if(RL.src&&RL.pts.length===1){msg('Falta el segundo punto en la regla');return}
+  else if(A&&!A.zoom&&C.pts.length===2){const px=Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y);if(!(mm>0)||px<20){msg('Marca dos puntos más separados');return}fu=mm*1000/px*Math.max(A.src.width,A.src.height)}
   else if(fm>0)fu=fm*1000;
-  if(!fu){msg('Marca dos puntos en la regla con «Calibrar» o escribe el lado largo de la foto');return}
-  cal={fieldUm:fu,basis:'long',date:today()};LS.set('trc_cal',cal);C.pts=[];if(U.mode==='cal')U.mode='mark';$('#bCal').blur();renderImg();msg('Escala guardada')});
+  if(!fu){msg('Carga la foto de la regla y marca dos puntos, o escribe el lado largo de la foto');return}
+  cal={fieldUm:fu,basis:'long',date:today(),...(ar?{ar}:{})};LS.set('trc_cal',cal);C.pts=[];RL.pts=[];rDraw();if(U.mode==='cal')U.mode='mark';$('#bCal').blur();renderImg();msg('Escala guardada')});
 $('#bCfg').addEventListener('click',()=>{const c=$('#sC1').value.split(/[;,\s]+/).map(Number);if(c.length===2&&c[0]>0&&c[0]<c[1]){cfg.c1=c[0];cfg.c2=c[1];Object.values(IM).forEach(I=>I.markers.forEach(m=>{const dm=m.d||m.de;if(dm)m.t=dm<cfg.c1?'v':'t'}))}
   cfg.hdd=Math.max(20,+$('#sHdd').value||60);cfg.fu=Math.max(30,+$('#sFu').value||120);cfg.rgLen=Math.max(.5,+$('#sRg').value||2);cfg.len=Math.max(0,+$('#sLen').value||0);cfg.ky=+$('#sKy').value||8;cfg.kr=+$('#sKr').value||10;cfg.ks=+$('#sKs').value||12;
   const t3=(v,d)=>{const a=v.split(/[;,\s]+/).map(Number).filter(x=>isFinite(x)&&x>=0);return a.length===3&&a[0]<a[1]&&a[1]<a[2]?a:d};cfg.eryT=t3($('#sEry').value,cfg.eryT);cfg.scT=t3($('#sSc').value,cfg.scT);
