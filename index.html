@@ -125,6 +125,11 @@ td input.hi{border-color:var(--bad);border-width:2px}
 .slot .file{margin-top:auto;display:flex}.slot .file button{width:100%}
 .scalp{border:1px solid var(--line);border-radius:12px;padding:0 14px 6px;margin:12px 0}.scalp summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}.scalp summary span{font-weight:500;color:var(--mut);margin-left:6px}
 .scrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.scrow .seg button{min-width:44px}
+.zpick{margin:0 0 4px}.zp{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.zp button{padding:0;min-height:0;width:132px;display:grid;background:#050505;border:2px solid var(--line);border-radius:10px;overflow:hidden;color:#cfd6da}
+.zp button img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.zp button span{font-size:12px;padding:3px 6px;text-align:left;background:var(--soft);color:var(--mut)}
+.zp button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.zp button[aria-pressed=true] span{background:var(--acc);color:light-dark(#fff,#0b1214);font-weight:600}
+.lnk{min-height:0;padding:0;border:0;background:none;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer}
 .tbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:0 0 16px}.tbar button{flex:0 1 auto}
 @media(max-width:600px){.tbar button{flex:1 1 0;padding:0 8px}.tbar .lg{display:none}}
 .tbar .dng{color:var(--bad);border-color:currentColor;background:var(--bg)}
@@ -227,11 +232,11 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
     <div class="row" style="margin-top:14px"><button class="pri" id="bAll">Analizar todas las fotos tricoscópicas</button></div>
     <p class="hint">Analiza la primera foto de cada zona con la escala guardada y pasa medidas y signos a la evaluación. Usa un área circular centrada: con «Área fija» en mm (bloque 2) todas las zonas miden lo mismo y la densidad es comparable; sin ella, el 80 % del lado corto de la foto. Revisa después las marcas de cada zona.</p>
   </div>
-  <div class="blk"><h2>2 · Hallazgos tricoscópicos <small>toca para marcar en la zona activa</small></h2>
+  <div class="blk"><h2>2 · Análisis por zona y hallazgos <small>elige la zona: su foto, sus medidas y sus hallazgos</small></h2>
     <div class="zt" id="zones"></div>
     <div id="imgCtl">
-    <div class="row" style="margin-top:0;align-items:end">
-      <span class="file"><button class="pri" tabindex="-1">Cargar foto de esta zona</button><input id="fImg" type="file" accept="image/*" aria-label="Cargar foto dermatoscópica de la zona activa"></span>
+    <div class="zpick" id="zPick"></div>
+    <div class="row" style="align-items:end">
       <button id="bDemoImg">Imagen de ejemplo</button>
       <div style="flex:0 1 230px"><label for="pProt">Protocolo de captura</label><select id="pProt"><option value="sin">Sin rasurar (tricoscopia)</option><option value="ras">Rasurado (fototricograma)</option></select></div>
       <div id="daysBox" style="flex:0 1 150px"><label for="pDays">Días desde el rapado</label><input id="pDays" type="number" min="0" step="1" inputmode="numeric"></div>
@@ -245,8 +250,8 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
     </div>
     </div>
     <p class="hint" id="iHint"></p>
-    <div class="stage"><canvas id="cv" hidden></canvas><div class="empty" id="iEmpty"><b>Sin foto en esta zona</b><br>Carga la imagen del dermatoscopio sin recortar, con el mismo zoom que en la calibración. Cada zona tiene su foto. Las fotos se quedan en este dispositivo y no se guardan al cerrar la página.</div></div>
-    <div class="row"><span class="inl">Zoom <input id="zoom" type="range" min="1" max="4" step="0.25" value="1"></span><button id="bZoomIn" class="pri" hidden>Analizar sección a resolución completa</button><button id="bZoomOut" hidden>Volver a la imagen completa</button><button id="bUndo">Deshacer</button><button id="bClear">Borrar marcas</button><button id="bIImg">Imagen anotada</button><button id="bIDel">Quitar foto</button></div>
+    <div class="stage"><canvas id="cv" hidden></canvas><div class="empty" id="iEmpty"><b>Sin foto en esta zona</b><br>Añade su foto tricoscópica en «Fotografías» y aparecerá aquí para analizarla. También puedes marcar los hallazgos de abajo mirando con el dermatoscopio en directo.</div></div>
+    <div class="row"><span class="inl">Zoom <input id="zoom" type="range" min="1" max="4" step="0.25" value="1"></span><button id="bZoomIn" class="pri" hidden>Analizar sección a resolución completa</button><button id="bZoomOut" hidden>Volver a la imagen completa</button><button id="bUndo">Deshacer</button><button id="bClear">Borrar marcas</button><button id="bIImg">Imagen anotada</button><button id="bIDel" hidden>Quitar foto</button></div>
     <div class="row"><span class="inl">Sensibilidad pelos <input id="sens" type="range" min="4" max="35" value="14"></span><button id="bDetect" class="pri">Análisis automático</button><span class="inl">Área fija (diámetro o lado) <input id="roiMm" type="number" min="0" step="0.5" inputmode="decimal" style="width:80px"> mm</span></div>
     <div class="zres" id="zRes"><h3 class="rt">Resultados <span id="zResZ"></span></h3>
       <div class="tgd" aria-label="Qué se dibuja sobre la foto"><label><input type="checkbox" id="vU" checked>Unidades</label><label><input type="checkbox" id="vT">Grosor</label><label><input type="checkbox" id="vS" checked>Signos</label></div>
@@ -583,10 +588,23 @@ $('#pDays').addEventListener('input',renderStats);
 function updThumb(){const th=$('#th');if(!A||cv.hidden||!cv.width){th.hidden=true;$('#thE').hidden=false;$('#bExp').hidden=true;return}th.hidden=false;$('#thE').hidden=true;$('#bExp').hidden=false;th.width=640;th.height=Math.round(640*cv.height/cv.width);th.getContext('2d').drawImage(cv,0,0,th.width,th.height)}
 function iHint(){$('#iHint').textContent=!A?'Carga la foto de la zona activa para contar, medir y analizar como en el Fototricograma.':{roi:U.roiShape==='circ'?(cfg.roiMm>0?`Toca el centro: círculo de ${fx(cfg.roiMm,1)} mm de diámetro.`:'Toca el centro del círculo y después su borde.'):(cfg.roiMm>0?`Toca el centro: cuadrado de ${fx(cfg.roiMm,1)} mm de lado.`:'Toca dos esquinas opuestas del área.'),mark:U.prot==='sin'?'Toca la emergencia de cada pelo para contarlo; toca una marca para quitarla. El análisis automático propone las emergencias: corrígelas.':'Toca un pelo para marcarlo con la fase y el tipo elegidos; toca una marca para quitarla.',meas:'Toca los dos bordes del tallo. El grosor se asigna a la marca más cercana.',len:'Toca la emergencia del pelo y luego su punta.',sign:'Elige el signo y tócalo para contarlo; toca un signo marcado para quitarlo.',cal:'Con la foto de una regla cargada, toca dos marcas separadas 5–10 mm, indica los mm en «0 · Escala del dermatoscopio» y guarda.'}[U.mode]}
 function setSrc(c,demo,im){IM[S.zone]=newA(c,demo,im);useZone();C.pts=[];render()}
-function loadImg(url,z,ok){const im=new Image();
-  im.onload=()=>{const k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.zone=z;setSrc(c,false,im);msg(ok||'Foto cargada en '+z)};
-  im.onerror=()=>msg('No se pudo abrir la imagen. Prueba a exportarla como JPEG.');im.src=url}
-$('#fImg').addEventListener('change',e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;loadImg(URL.createObjectURL(fl),S.zone)});
+function loadImg(url,z,ok,pid,quiet){const im=new Image();
+  im.onload=()=>{zLoad.delete(z);const k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    if(quiet&&S.zone!==z){IM[z]=newA(c,false,im);IM[z].pid=pid;renderZones();return}S.zone=z;IM[z]=newA(c,false,im);IM[z].pid=pid;useZone();C.pts=[];render();if(!quiet)msg(ok||'Foto cargada en '+z)};
+  im.onerror=()=>{zLoad.delete(z);msg('No se pudo abrir la imagen. Prueba a exportarla como JPEG.')};im.src=url}
+/* foto de cada zona: sale del apartado «Fotografías» */
+const zLoad=new Set();let zArm=null;
+function zPhotos(z){const map=PH.tri.s.filter(s=>s[3]===z),own=map.length>0,src=own?map:PH.tri.s;
+  return{own,list:src.flatMap(([k,t])=>(PHS.tri[k]||[]).map(p=>({k,t,p})))}}
+function renderZPick(){const z=S.zone,{own,list}=zPhotos(z),I=IM[z];
+  if(I&&!I.demo&&I.pid&&!Object.values(PHS.tri).some(v=>v.some(x=>x.id===I.pid))){delete IM[z];useZone()}
+  zones().forEach(y=>{const P=zPhotos(y);if(!IM[y]&&P.own&&P.list.length&&!zLoad.has(y)){zLoad.add(y);loadImg(P.list[0].p.url,y,'',P.list[0].p.id,true)}});
+  $('#zPick').innerHTML=list.length?`<span class="lab">${own?'Foto tricoscópica de '+esc(z.toLowerCase()):'Ninguna foto del álbum está asignada a '+esc(z.toLowerCase())+': elige la que corresponda'}</span><div class="zp">${list.map(({k,t,p})=>`<button data-zp="${k}|${p.id}" aria-pressed="${!!(IM[z]&&IM[z].pid===p.id)}" title="${esc(t)}"><img src="${p.url}" alt=""><span>${own?'':esc(t)+' · '}${esc(p.mag||'aumento sin indicar')}</span></button>`).join('')}</div>`
+    :`<p class="hint" style="margin:0">Sin foto tricoscópica de ${esc(z.toLowerCase())}. <button class="lnk" id="bGoPh">Añadirla en «Fotografías»</button></p>`}
+$('#zPick').addEventListener('click',e=>{if(e.target.closest('#bGoPh')){$('#phBlk').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const b=e.target.closest('[data-zp]');if(!b)return;const[k,id]=b.dataset.zp.split('|'),p=(PHS.tri[k]||[]).find(x=>x.id===id),z=S.zone,I=IM[z];if(!p||(I&&I.pid===id))return;
+  if(I&&(I.markers.some(m=>!m.auto)||I.signs.some(s=>!s.auto))&&zArm!==id){zArm=id;msg('Esta zona tiene marcas hechas a mano: toca otra vez para cambiar de foto');return}
+  zArm=null;loadImg(p.url,z,'Foto cambiada en '+z.toLowerCase(),id)});
 $('#bDemoImg').addEventListener('click',()=>{const c=document.createElement('canvas');c.width=1600;c.height=1200;const g=c.getContext('2d');const gr=g.createRadialGradient(800,600,100,800,600,820);gr.addColorStop(0,'#e9c3a6');gr.addColorStop(.75,'#d9a98a');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,1600,1200);let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;g.lineCap='round';
   for(let i=0;i<190;i++){const x=250+r()*1100,y=150+r()*900,a=r()*6.28,ana=r()<.82,L=(ana?60+r()*70:12+r()*14),w=r()<.8?6+r()*3:2.5+r();g.strokeStyle=`rgba(${25+r()*30},${15+r()*20},${10+r()*15},.95)`;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L);g.stroke()}
   for(let i=0;i<8;i++){g.fillStyle='rgba(232,196,70,.95)';g.beginPath();g.arc(300+r()*1000,200+r()*800,8+r()*6,0,7);g.fill()}for(let i=0;i<5;i++){g.fillStyle='rgba(214,40,50,.9)';g.beginPath();g.arc(300+r()*1000,200+r()*800,5+r()*2,0,7);g.fill()}
@@ -802,14 +820,14 @@ function renderPh(){['clin','tri'].forEach(g=>{const G=PH[g],tri=g==='tri';
   $('#phCount').textContent=`clínicas ${phReqDone('clin')}/${phReq('clin')} · tricoscópicas ${phReqDone('tri')}/${phReq('tri')}`}
 $('#phBlk').addEventListener('change',e=>{const i=e.target;
   if(i.dataset.up){const[g,k]=i.dataset.up.split('|'),fs=[...i.files];i.value='';if(!fs.length)return;const a=PHS[g][k]||(PHS[g][k]=[]);
-    fs.forEach(f=>a.push({id:'p'+(++phSeq),url:URL.createObjectURL(f),name:f.name,mag:g==='tri'?defMag():''}));renderPh();msg(`${fs.length>1?fs.length+' fotos añadidas':'Foto añadida'}: ${phSlot(g,k)[1].toLowerCase()}`);return}
+    fs.forEach(f=>a.push({id:'p'+(++phSeq),url:URL.createObjectURL(f),name:f.name,mag:g==='tri'?defMag():''}));renderPh();if(g==='tri')renderImg();msg(`${fs.length>1?fs.length+' fotos añadidas':'Foto añadida'}: ${phSlot(g,k)[1].toLowerCase()}`);return}
   if(i.dataset.mag){const p=phFind(i.dataset.mag);if(p)p.mag=i.value}});
 $('#phBlk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.view){const p=phFind(b.dataset.view);if(!p)return;$('#dImg').src=p.url;try{$('#dlg').showModal()}catch(x){$('#dlg').setAttribute('open','')}return}
-  if(b.dataset.rm){const[g,k,id]=b.dataset.rm.split('|');PHS[g][k]=(PHS[g][k]||[]).filter(p=>p.id!==id);renderPh();msg('Foto quitada');return}
+  if(b.dataset.rm){const[g,k,id]=b.dataset.rm.split('|');PHS[g][k]=(PHS[g][k]||[]).filter(p=>p.id!==id);Object.keys(IM).forEach(z=>{if(IM[z].pid===id)delete IM[z]});renderPh();renderZones();renderImg();msg('Foto quitada');return}
   if(b.dataset.an){const r=b.dataset.an,[g,k]=r.split('|'),p=phFind(r),sl=phSlot(g,k),z=phZone(sl[3]);if(!p)return;
     const I=IM[z];if(I&&(I.markers.length||I.signs.length)&&phArm!==r){phArm=r;msg(`${z} ya tiene una foto con marcas: toca otra vez para sustituirla`);return}
-    phArm=null;loadImg(p.url,z,`${sl[1]} cargada para analizar en ${z.toLowerCase()}`);setTimeout(()=>$('#zones').scrollIntoView({behavior:'smooth',block:'start'}),80)}});
+    phArm=null;loadImg(p.url,z,`${sl[1]} cargada para analizar en ${z.toLowerCase()}`,p.id);setTimeout(()=>$('#zones').scrollIntoView({behavior:'smooth',block:'start'}),80)}});
 function imgFrom(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url})}
 function passZone(z,s){if(S.pat==='dif')S.M[z]=Object.assign(S.M[z]||{},toZone(s));const a=zf(z),add=id=>{if(id&&!a.includes(id))a.push(id)};
   if(s.sg.ya)add(S.pat==='dif'?'ydi':'yd');if(s.sg.bd)add('bd');if(s.sg.ef)add('emp');if(s.sg.ex)add('ex');if(s.sg.rd)add('rd');if(s.sg.rg)add('urh');
@@ -823,7 +841,7 @@ $('#bAll').addEventListener('click',async()=>{const btn=$('#bAll');if(btn.disabl
   phAllArm=false;btn.disabled=true;const keep=S.zone,done=[],fail=[];
   for(const j of jobs){btn.textContent=`Analizando ${j.z.toLowerCase()}…`;await new Promise(r=>setTimeout(r,30));
     try{const im=await imgFrom(j.p.url),k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      IM[j.z]=newA(c,false,im);A=IM[j.z];const u=umpx();A.roi=cfg.roiMm>0?circ(c.width/2,c.height/2,cfg.roiMm*1000/u/2):circ(c.width/2,c.height/2,Math.min(c.width,c.height)*.4);
+      IM[j.z]=newA(c,false,im);IM[j.z].pid=j.p.id;A=IM[j.z];const u=umpx();A.roi=cfg.roiMm>0?circ(c.width/2,c.height/2,cfg.roiMm*1000/u/2):circ(c.width/2,c.height/2,Math.min(c.width,c.height)*.4);
       const R=autoAll();A.markers=R.hairs;A.signs=R.signs;A.ery=R.ery;A.scPct=R.scPct;const s=stats();if(s.n||Object.values(s.sg).some(Boolean))passZone(j.z,s);done.push(j.z.toLowerCase())}catch(e){fail.push(j.z.toLowerCase())}}
   S.zone=keep;btn.disabled=false;btn.textContent='Analizar todas las fotos tricoscópicas';render();
   const noOcc=S.pat==='dif'&&!seen.has('Occipital');
@@ -832,7 +850,7 @@ function phReport(){const part=g=>{const got=[],miss=[];PH[g].s.forEach(([k,t,,,
     if(a.length){const m=[...new Set(a.map(p=>p.mag).filter(Boolean))];got.push(t.toLowerCase()+(a.length>1?` ×${a.length}`:'')+(m.length?` (${m.join(', ')})`:''))}else if(!opt)miss.push(t.toLowerCase())});
     return(got.length?got.join(', '):'ninguna')+(miss.length?`; faltan: ${miss.join(', ')}`:'')};
   return `Fotografías clínicas: ${part('clin')}. Fotografías tricoscópicas: ${part('tri')}.`}
-function renderImg(){useZone();$('#iEmpty').hidden=!!A;$('#zResZ').textContent='· '+S.zone.toLowerCase();cv.hidden=!A;['bUndo','bClear','bIImg','bIDel','bDetect'].forEach(i=>$('#'+i).hidden=!A);$('#pProt').value=U.prot;segVis();iHint();
+function renderImg(){useZone();$('#iEmpty').hidden=!!A;$('#zResZ').textContent='· '+S.zone.toLowerCase();cv.hidden=!A;['bUndo','bClear','bIImg','bDetect'].forEach(i=>$('#'+i).hidden=!A);$('#bIDel').hidden=true;renderZPick();$('#pProt').value=U.prot;segVis();iHint();
   $('#calNow').textContent=cal?`lado largo de la foto ${fx(cal.fieldUm/1000,2)} mm${A&&umpx()?` · ${fx(umpx(),1)} µm por píxel`:''}`:'sin calibrar';$('#calNow').classList.toggle('no',!cal);
   if(!$('#scale').contains(document.activeElement)){$('#cField').value=cal?+(cal.fieldUm/1000).toFixed(2):'';$('#sC1').value=cfg.c1+', '+cfg.c2;$('#sHdd').value=cfg.hdd;$('#sFu').value=cfg.fu;$('#sRg').value=cfg.rgLen;$('#sLen').value=cfg.len;$('#sKy').value=cfg.ky;$('#sKr').value=cfg.kr;$('#sKs').value=cfg.ks;$('#sEry').value=cfg.eryT.join(', ');$('#sSc').value=cfg.scT.join(', ')}
   $('#roiMm').value=cfg.roiMm||'';$('#bZoomIn').hidden=!(A&&isC(A.roi)&&A.orig&&!A.zoom);$('#bZoomOut').hidden=!(A&&A.zoom);
