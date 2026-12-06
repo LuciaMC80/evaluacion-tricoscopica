@@ -155,7 +155,8 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
 .zres .phb{display:flex;height:22px;border-radius:999px;overflow:hidden;background:#2a3237;margin-top:4px}.zres .phb i{display:block;height:100%;transition:width .4s}
 .zres .phl{display:flex;justify-content:space-between;gap:12px;margin:8px 0 12px}.zres .phl div{display:grid}.zres .phl div:last-child{text-align:right}.zres .phl b{font-size:24px;font-variant-numeric:tabular-nums}.zres .phl span{font-size:13px;color:#8b979d}
 .zres .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px}
-.zres .warn{color:#ff9a8f}.zres .hint{color:#8b979d}
+.zres .warn{color:#ff9a8f}.zres .exp{font-size:12px;font-weight:600;color:#071416;background:#ffd27a;border-radius:999px;padding:2px 8px;vertical-align:3px}
+.zres .sug{display:grid;gap:8px}.zres .sug>div{background:#1f2529;border-radius:12px;padding:12px}.zres .sug b{display:block;font-size:16px}.zres .sug span{font-size:14px;color:#c8d1d5}.zres .sug button[aria-pressed=true]{background:#3cc4cf;color:#071416;border-color:#3cc4cf}.zres .hint{color:#8b979d}
 .zres .all{border-top:1px solid #2a3237;margin-top:6px}.zres .rows div{border-color:#2a3237}.zres .rows div.sub{color:#3cc4cf}
 .zres button{background:#232a2e;border-color:#333c41;color:#eef2f3}.zres button.pri{background:#3cc4cf;border-color:#3cc4cf;color:#071416}
 #printOut{display:none}
@@ -691,11 +692,13 @@ function renderStats(){const box=$('#iStats');renderScalp();updThumb();const s=A
     ${sec}
     <h3 class="bt">Unidades y signos</h3>
     <div class="tiles ph2">${tile(s.fuDens==null?(s.nu!=null?fx(s.nu):'—'):fx(s.fuDens),s.fuDens==null?'Unidades foliculares':'Unidades /cm²')}${tile(s.p1==null?'—':fx(s.p1,0)+' %','Unidades de 1 pelo')}${tile(fx(s.hpu,2),'Pelos por unidad')}${tile(A?String(Object.keys(SG).reduce((a,k)=>a+(s.sg[k]||0),0)):'—','Signos contados')}</div>
+    ${A&&A.sug?`<h3 class="bt">Sugerencias para revisar <span class="exp">experimental</span></h3>${A.sug.length?`<div class="sug">${A.sug.map(g=>`<div><b>${e(g.t)}</b><span>${e(g.v)}</span><div class="row" style="margin:6px 0 0">${g.ch.map(([id,l])=>`<button data-sgadd="${id}" aria-pressed="${hz(id,S.zone)}">${hz(id,S.zone)?'✓ '+e(FL[id].l):e(l)}</button>`).join('')}</div></div>`).join('')}</div>`:'<p class="cuts" style="text-align:left">Sin sugerencias: no se ven descamación tubular ni patrones vasculares llamativos. Revisa igualmente la imagen.</p>'}<p class="cuts" style="text-align:left">Contrastado con unas 590 imágenes de los tres libros: detecta aproximadamente la mitad de los casos y da una falsa alarma de cada 10. Compruébalo en la imagen antes de añadirlo.</p>`:''}
     ${A?`<details class="all"><summary>Todos los parámetros de ${e(S.zone.toLowerCase())}</summary><div class="rows">${R.map(r=>r[0]==='§'?`<div class="sub">${r[1]}</div>`:`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
     <p class="hint">Azul: anágeno · naranja: telógeno · relleno: terminal · anillo: vello · líneas blancas: unidad folicular · rombos: signos.</p></details>
     ${w.map(t=>`<p class="warn">${e(t)}</p>`).join('')}
     <div class="row"><button class="pri" id="bToZone">Pasar a medidas y hallazgos de ${e(S.zone.toLowerCase())}</button></div>`:''}`}
-$('#iStats').addEventListener('click',e=>{if(!e.target.closest('#bToZone')||!A)return;const s=stats();if(!s.n&&!Object.values(s.sg).some(Boolean)){msg('No hay pelos ni signos marcados');return}
+$('#iStats').addEventListener('click',e=>{const sb=e.target.closest('[data-sgadd]');if(sb){const id=sb.dataset.sgadd,a=zf(S.zone),i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);render();msg(i>=0?'Hallazgo quitado':FL[id].l+' añadido a '+S.zone.toLowerCase());return}
+  if(!e.target.closest('#bToZone')||!A)return;const s=stats();if(!s.n&&!Object.values(s.sg).some(Boolean)){msg('No hay pelos ni signos marcados');return}
   if(S.pat==='dif')S.M[S.zone]=Object.assign(S.M[S.zone]||{},toZone(s));
   const a=zf(S.zone),add=id=>{if(id&&!a.includes(id))a.push(id)};
   if(s.sg.ya)add(S.pat==='dif'?'ydi':'yd');if(s.sg.bd)add('bd');if(s.sg.ef)add('emp');if(s.sg.ex)add('ex');if(s.sg.rd)add('rd');if(s.sg.rg)add('urh');
@@ -760,7 +763,7 @@ function autoAll(){const u=umpx();const r=roiBox(),x0=Math.max(0,Math.round(r.x)
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!ins(x,y))continue;const i=y*w+x,v=g[i],aa=mA(x,y,rb);if(v>12&&v<mg(x,y,rw)*(1-k)&&Ca[i]-aa<=cfg.kr){fg[i]=1;continue}const l=L[i];if(l<25||l>97)continue;
     const la=mL(x,y,rb),bb=mB(x,y,rb);skin++;if(l<=95&&l>=40){aSum+=Ca[i];aN++}
     if(l-la>cfg.ks&&Math.hypot(Ca[i],Cb[i])<12)scl++;
-    if(Cb[i]-bb>cfg.ky&&l>45&&Ca[i]-aa<8)ym[i]=1;if(Ca[i]-aa>cfg.kr&&l<85)rm[i]=1}
+    if(Cb[i]-bb>cfg.ky&&l>45&&Ca[i]-aa<8&&l>la-15)ym[i]=1;if(Ca[i]-aa>cfg.kr&&l<85)rm[i]=1}
   const D=dtf(fg,w,h),hairs=[],signs=[],u2=u*u;
   comps(fg,w,h,c=>{const au=c.a*u2;if(au<1200||au>400000)return;
     const rd=[];for(const j of c.px){const x=j%w,y=(j-x)/w,v=D[j];if((x===0||D[j-1]<=v)&&(x===w-1||D[j+1]<=v)&&(y===0||D[j-w]<=v)&&(y===h-1||D[j+w]<=v))rd.push(v)}
@@ -768,15 +771,36 @@ function autoAll(){const u=umpx();const r=roiBox(),x0=Math.max(0,Math.round(r.x)
     const rp=c.px.filter(j=>{const v=D[j];return v>=med-.01&&v<=med+1.01}),ws=[],stp=Math.max(1,Math.floor(rp.length/9));
     for(let t=0;t<rp.length&&ws.length<9;t+=stp){const j=rp[t],x=j%w,y=(j-x)/w,wv=fwhmPx(g,fg,w,h,x,y,estPx);if(wv)ws.push(wv)}
     ws.sort((p,q)=>p-q);const wid=(ws.length>=3?ws[ws.length>>1]:estPx)*u;if(wid>220)return;
-    if(unsh&&c.round>.55&&len<220){signs.push({x:x0+c.mx,y:y0+c.my,k:'bd',auto:1});return}
+    if(unsh&&c.round>.55&&len<220){if(c.round>.7)signs.push({x:x0+c.mx,y:y0+c.my,k:'bd',auto:1});return}
     if(unsh)return;hairs.push({x:x0+c.mx,y:y0+c.my,f:len/1000>=cfg.len?'a':'te',t:wid<cfg.c1?'v':'t',de:wid,le:len,auto:1})});
   const blob=(m,k,amin,amax)=>comps(m,w,h,c=>{const au=c.a*u2;if(au<amin||au>amax||c.fill<.45||Math.max(c.bw,c.bh)/Math.min(c.bw,c.bh)>2.2)return;signs.push({x:x0+c.mx,y:y0+c.my,k,auto:1})});
-  blob(ym,'ya',Math.PI*30*30,Math.PI*300*300);blob(rm,'rd',Math.PI*25*25,Math.PI*250*250);
+  blob(ym,'ya',Math.PI*50*50,Math.PI*300*300);blob(rm,'rd',Math.PI*25*25,Math.PI*250*250);
   if(unsh)emergences(fg,w,h,x0,y0,u,ins,hairs,g,D,signs);
   return{hairs,signs,scPct:skin?100*scl/skin:null,ery:aN>500?aSum/aN:null}}
+/* Sugerencias experimentales, contrastadas con ~590 figuras tricoscópicas del Atlas de Rudnicka, Tosti y Miteva:
+   a ~10 % de falsas alarmas en imágenes sin el signo, detectan la mitad de los casos con descamación tubular y con vasos. */
+const SUGT={tub:0.057,glo:0.30,arb:0.79};
+function suggest(R){const u=umpx();if(!u)return[];const r=roiBox(),x0=Math.max(0,Math.round(r.x)),y0=Math.max(0,Math.round(r.y)),w=Math.min(A.src.width-x0,Math.round(r.w)),h=Math.min(A.src.height-y0,Math.round(r.h)),N=w*h;
+  const CR=isC(A.roi)?A.roi:null,ins=(x,y)=>!CR||(x+x0-CR.cx)**2+(y+y0-CR.cy)**2<=CR.r*CR.r;
+  const d=A.src.getContext('2d').getImageData(x0,y0,w,h).data,L=new Float32Array(N),Ca=new Float32Array(N),Cb=new Float32Array(N);
+  for(let i=0;i<N;i++){const c=lab(d[4*i],d[4*i+1],d[4*i+2]);L[i]=c[0];Ca[i]=c[1];Cb[i]=c[2]}
+  const rb=Math.max(6,Math.round(500/u)),mL=integ(L,w,h),mA=integ(Ca,w,h),areaMm2=roiPx()*u*u/1e6,out=[];
+  const m=new Uint8Array(N);for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!ins(x,y))continue;const i=y*w+x;if(Ca[i]-mA(x,y,rb)>6&&L[i]<mL(x,y,rb)&&L[i]>25)m[i]=1}
+  const sk=thinSk(m.slice(),w,h);let glo=0,arb=0;
+  comps(m,w,h,cc=>{const au=cc.a*u*u,dia=2*Math.sqrt(au/Math.PI);if(dia<15)return;let skn=0,br=0,en=0;
+    for(const j of cc.px){if(!sk[j])continue;skn++;const x=j%w,y=(j-x)/w;let nb=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const q=(y+dy)*w+x+dx;if(q>=0&&q<N&&sk[q])nb++}if(nb>=3)br++;if(nb===1)en++}
+    const lenUm=skn*u;if(dia<=120&&cc.round>.5)return;if(lenUm>400&&br>=3&&en>=3){arb++;return}if(lenUm>150&&cc.round<.35)return;if(dia>60&&dia<300&&cc.fill>.35&&br>=1)glo++});
+  if(glo/areaMm2>SUGT.glo)out.push({id:'vglo',t:'Vasos glomerulares o puntos y glóbulos rojos',v:`${glo} estructuras rojas enrolladas (${fx(glo/areaMm2,1)}/mm²)`,ch:[['vglo','Añadir']]});
+  if(arb/areaMm2>SUGT.arb)out.push({id:'varb',t:'Vasos arborizantes',v:`${arb} estructuras rojas ramificadas (${fx(arb/areaMm2,1)}/mm²): decide si son finos o más gruesos que los tallos`,ch:[['varf','Finos'],['varg','Gruesos']]});
+  const H0=R.hairs.filter(q=>q.em);if(H0.length>=5){let hit=0;
+    for(const q of H0){const cx=q.x-x0,cy=q.y-y0,r1=Math.max(2,25/u),r2=r1+60/u,st=Math.max(1,(r2-r1)/4);let wt=0,tot=0;
+      for(let a=0;a<24;a++){const t=a/24*2*Math.PI;for(let rr=r1;rr<=r2;rr+=st){const x=Math.round(cx+rr*Math.cos(t)),y=Math.round(cy+rr*Math.sin(t));if(x<0||y<0||x>=w||y>=h)continue;const i=y*w+x;tot++;if(L[i]-mL(x,y,rb)>12&&Math.hypot(Ca[i],Cb[i])<18)wt++}}
+      if(tot&&wt/tot>.3)hit++}
+    const f=hit/H0.length;if(f>SUGT.tub)out.push({id:'tub',t:'Descamación perifolicular tubular',v:`${hit} de ${H0.length} emergencias (${fx(100*f,0)} %) con un collarete blanco alrededor del tallo`,ch:[['tub','Añadir']]})}
+  return out}
 $('#bDetect').addEventListener('click',()=>{if(!A){msg('Carga antes una foto');return}if(!umpx()){msg('Calibra antes: el análisis necesita la escala');return}
   msg('Analizando…');setTimeout(()=>{let R;try{R=autoAll()}catch(e){msg('No se pudo analizar la imagen: '+e.message);return}
-    snap();A.markers=A.markers.filter(m=>!(m.auto&&inRoi(m))).concat(R.hairs);A.signs=A.signs.filter(s=>!(s.auto&&inRoi(s))).concat(R.signs);A.ery=R.ery;A.scPct=R.scPct;
+    snap();A.markers=A.markers.filter(m=>!(m.auto&&inRoi(m))).concat(R.hairs);A.signs=A.signs.filter(s=>!(s.auto&&inRoi(s))).concat(R.signs);A.ery=R.ery;A.scPct=R.scPct;try{A.sug=suggest(R)}catch(e){A.sug=null}
     draw();renderStats();const sc=Object.keys(SG).filter(t=>R.signs.some(s=>s.k===t)).map(t=>SG[t][0].toLowerCase()+' '+R.signs.filter(s=>s.k===t).length).join(', ');
     msg(U.prot==='sin'?`${R.hairs.length} emergencias${sc?', '+sc:''}. Revisa: quita las falsas y añade las que falten.`:`${R.hairs.length} pelos${sc?', '+sc:''}. Revisa y corrige.`)},40)});
 $('#bZoomIn').addEventListener('click',()=>{const r=A&&A.roi,u=umpx();if(!isC(r)||!A.orig){msg('Selecciona antes un área circular');return}if(!u){msg('Calibra antes');return}
@@ -842,7 +866,7 @@ $('#bAll').addEventListener('click',async()=>{const btn=$('#bAll');if(btn.disabl
   for(const j of jobs){btn.textContent=`Analizando ${j.z.toLowerCase()}…`;await new Promise(r=>setTimeout(r,30));
     try{const im=await imgFrom(j.p.url),k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
       IM[j.z]=newA(c,false,im);IM[j.z].pid=j.p.id;A=IM[j.z];const u=umpx();A.roi=cfg.roiMm>0?circ(c.width/2,c.height/2,cfg.roiMm*1000/u/2):circ(c.width/2,c.height/2,Math.min(c.width,c.height)*.4);
-      const R=autoAll();A.markers=R.hairs;A.signs=R.signs;A.ery=R.ery;A.scPct=R.scPct;const s=stats();if(s.n||Object.values(s.sg).some(Boolean))passZone(j.z,s);done.push(j.z.toLowerCase())}catch(e){fail.push(j.z.toLowerCase())}}
+      const R=autoAll();A.markers=R.hairs;A.signs=R.signs;A.ery=R.ery;A.scPct=R.scPct;try{A.sug=suggest(R)}catch(e){A.sug=null}const s=stats();if(s.n||Object.values(s.sg).some(Boolean))passZone(j.z,s);done.push(j.z.toLowerCase())}catch(e){fail.push(j.z.toLowerCase())}}
   S.zone=keep;btn.disabled=false;btn.textContent='Analizar todas las fotos tricoscópicas';render();
   const noOcc=S.pat==='dif'&&!seen.has('Occipital');
   msg(`${done.length} zonas analizadas${done.length?': '+done.join(', '):''}${fail.length?`. No se pudo: ${fail.join(', ')}`:''}${skip.length?`. Sin analizar: ${skip.join(', ')}`:''}${noOcc?'. Falta la occipital, la zona control':''}. Revisa las marcas de cada zona.`)});
