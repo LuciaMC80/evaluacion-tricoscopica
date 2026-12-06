@@ -131,8 +131,11 @@ td input.hi{border-color:var(--bad);border-width:2px}
 details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-weight:700;min-height:56px}details.scale.blk>summary #calNow{font-size:15px;font-weight:500;color:var(--mut)}
 #calNow.no{color:var(--bad);font-weight:600}
 .zres{background:#14181b;color:#eef2f3;border-radius:22px;padding:20px;margin-top:12px}
+.zres .thumb{position:relative;border-radius:14px;overflow:hidden;background:#000;min-height:90px;display:grid;place-items:center;margin-top:8px}
+.zres .thumb canvas{display:block;width:100%;height:auto}.zres .thumb p{color:#8b979d;font-size:14px;margin:0}
+.zres .thumb button{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(20,24,27,.75);border:0;color:#fff;border-radius:999px;min-height:36px;font-size:14px;backdrop-filter:blur(4px)}
 .zres .rt{font-size:24px;font-weight:600;margin-bottom:10px}.zres .rt span{font-size:15px;color:#8b979d;font-weight:500}
-.tgd{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:6px}.tgd label{display:flex;align-items:center;gap:8px;font-size:16px;color:#eef2f3;min-height:40px;cursor:pointer}
+.tgd{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:6px}.tgd label{display:flex;align-items:center;gap:8px;font-size:16px;color:#eef2f3;min-height:40px;cursor:pointer}
 .tgd input{width:22px;height:22px;min-height:0;margin:0;accent-color:#3cc4cf}
 .zres .hero{margin:10px 0 0;background:#1f2529;border-radius:14px 14px 0 0;padding:14px;text-align:center;font-variant-numeric:tabular-nums}
 .zres .hero b{font-size:clamp(34px,6vw,44px);font-weight:700;margin-right:8px}.zres .hero span{font-size:18px;color:#c8d1d5}
@@ -245,8 +248,9 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
     <div class="stage"><canvas id="cv" hidden></canvas><div class="empty" id="iEmpty"><b>Sin foto en esta zona</b><br>Carga la imagen del dermatoscopio sin recortar, con el mismo zoom que en la calibración. Cada zona tiene su foto. Las fotos se quedan en este dispositivo y no se guardan al cerrar la página.</div></div>
     <div class="row"><span class="inl">Zoom <input id="zoom" type="range" min="1" max="4" step="0.25" value="1"></span><button id="bZoomIn" class="pri" hidden>Analizar sección a resolución completa</button><button id="bZoomOut" hidden>Volver a la imagen completa</button><button id="bUndo">Deshacer</button><button id="bClear">Borrar marcas</button><button id="bIImg">Imagen anotada</button><button id="bIDel">Quitar foto</button></div>
     <div class="row"><span class="inl">Sensibilidad pelos <input id="sens" type="range" min="4" max="35" value="14"></span><button id="bDetect" class="pri">Análisis automático</button><span class="inl">Área fija (diámetro o lado) <input id="roiMm" type="number" min="0" step="0.5" inputmode="decimal" style="width:80px"> mm</span></div>
-    <div class="zres" id="zRes" hidden><h3 class="rt">Resultados <span id="zResZ"></span></h3>
+    <div class="zres" id="zRes"><h3 class="rt">Resultados <span id="zResZ"></span></h3>
       <div class="tgd" aria-label="Qué se dibuja sobre la foto"><label><input type="checkbox" id="vU" checked>Unidades</label><label><input type="checkbox" id="vT">Grosor</label><label><input type="checkbox" id="vS" checked>Signos</label></div>
+      <div class="thumb"><canvas id="th" hidden></canvas><p id="thE">Sin imagen analizada</p><button id="bExp" hidden>Ampliar</button></div>
       <div id="iStats"></div>
     </div>
     <details class="scalp" id="scalp"><summary>Cuero cabelludo y vascularización · <span id="scZ"></span></summary>
@@ -575,7 +579,8 @@ function segVis(){const un=U.prot==='sin';$('#signSeg').hidden=U.mode!=='sign';$
 $$('#imgCtl .seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;U[g.dataset.k]=b.dataset.v;if(A)A.pend=null;C.pts=[];if(U.mode==='cal')$('#scale').open=true;segVis();iHint();draw()}));
 $('#pProt').addEventListener('change',()=>{U.prot=$('#pProt').value;LS.set('trc_prot',U.prot);if(U.prot==='sin'&&U.mode==='len')U.mode='mark';segVis();iHint();draw();renderStats()});
 $('#pDays').addEventListener('input',renderStats);
-['vU','vT','vS'].forEach(id=>$('#'+id).addEventListener('change',draw));
+['vU','vT','vS'].forEach(id=>$('#'+id).addEventListener('change',()=>{draw();updThumb()}));$('#bExp').addEventListener('click',()=>$('#bIImg').click());
+function updThumb(){const th=$('#th');if(!A||cv.hidden||!cv.width){th.hidden=true;$('#thE').hidden=false;$('#bExp').hidden=true;return}th.hidden=false;$('#thE').hidden=true;$('#bExp').hidden=false;th.width=640;th.height=Math.round(640*cv.height/cv.width);th.getContext('2d').drawImage(cv,0,0,th.width,th.height)}
 function iHint(){$('#iHint').textContent=!A?'Carga la foto de la zona activa para contar, medir y analizar como en el Fototricograma.':{roi:U.roiShape==='circ'?(cfg.roiMm>0?`Toca el centro: círculo de ${fx(cfg.roiMm,1)} mm de diámetro.`:'Toca el centro del círculo y después su borde.'):(cfg.roiMm>0?`Toca el centro: cuadrado de ${fx(cfg.roiMm,1)} mm de lado.`:'Toca dos esquinas opuestas del área.'),mark:U.prot==='sin'?'Toca la emergencia de cada pelo para contarlo; toca una marca para quitarla. El análisis automático propone las emergencias: corrígelas.':'Toca un pelo para marcarlo con la fase y el tipo elegidos; toca una marca para quitarla.',meas:'Toca los dos bordes del tallo. El grosor se asigna a la marca más cercana.',len:'Toca la emergencia del pelo y luego su punta.',sign:'Elige el signo y tócalo para contarlo; toca un signo marcado para quitarlo.',cal:'Con la foto de una regla cargada, toca dos marcas separadas 5–10 mm, indica los mm en «0 · Escala del dermatoscopio» y guarda.'}[U.mode]}
 function setSrc(c,demo,im){IM[S.zone]=newA(c,demo,im);useZone();C.pts=[];render()}
 function loadImg(url,z,ok){const im=new Image();
@@ -641,7 +646,7 @@ function stats(){const u=umpx(),ms=A.markers.filter(inRoi);
 const grade=(v,t)=>v==null?0:v<t[0]?0:v<t[1]?1:v<t[2]?2:3;
 function toZone(s){const M={};if(s.meanAll!=null)M.thick=Math.round(s.meanAll);if(s.p30!=null)M.thin=Math.round(s.p30);if(s.n)M.vel=Math.round(s.nAll?s.pV:100*s.nv/s.n);if(s.p1!=null)M.fu1=Math.round(s.p1);
   if(s.nu)M.peri=Math.round(100*s.sg.pp/s.nu);M.yd=s.sg.ya;if(s.n)M.rg=Math.round(100*s.sg.rg/s.n);return M}
-function renderStats(){const box=$('#iStats');renderScalp();if(!A){box.innerHTML='';return}const s=stats(),raz=U.prot==='ras',e=x=>esc(x);
+function renderStats(){const box=$('#iStats');renderScalp();updThumb();const s=A?stats():{sg:{},sgd:{},u:1},raz=U.prot==='ras',e=x=>esc(x);
   const tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
   const R=[['§','Densidad y ciclo'],['Pelos en el área',fx(s.n)],['Densidad total',s.area?fx(s.dens)+' /cm²':'calibra'],['Terminales',s.area?fx(s.densT)+' /cm²':fx(s.nt)],['Vellos',s.area?fx(s.densV)+' /cm²':fx(s.nv)],
     ...(raz?[['Anágeno',fx(s.pA,1)+' %'],['Telógeno',fx(s.pT,1)+' %'],['Ratio anágeno : telógeno',s.nte?fx(s.na/s.nte,1)+' : 1':'—']]:[]),['Ratio terminal : vello',s.ratio==null?(s.n?'sin vellos':'—'):fx(s.ratio,1)+' : 1'],
@@ -651,9 +656,9 @@ function renderStats(){const box=$('#iStats');renderScalp();if(!A){box.innerHTML
     ['§','Signos contados'],...Object.keys(SG).map(k=>[SG[k][0],s.sg[k]?(s.area?`${s.sg[k]} · ${fx(s.sgd[k],1)}/cm²`:String(s.sg[k])):'0']),
     ...(raz?[['§','Crecimiento'],['Longitud media de anágenos',s.meanL==null?'—':`${fx(s.meanL/1000,2)} mm${s.lSrc==='estimada'?' (estimada)':''} · n=${s.nL}`],['Velocidad',s.rate==null?(s.meanL?'indica los días':'—'):fx(s.rate,2)+' mm/día']]:[]),
     ['§','Cuero cabelludo (análisis automático)'],['Índice de eritema',s.ery==null?'—':`${fx(s.ery,1)} · grado ${grade(s.ery,cfg.eryT)}`],['Piel con escamas',s.scPct==null?'—':`${fx(s.scPct,1)} % · grado ${grade(s.scPct,cfg.scT)}`]];
-  const w=[];if(cal&&cal.ar&&!A.demo&&!A.zoom){const W=A.src.width,H=A.src.height,ar=Math.max(W,H)/Math.min(W,H);if(Math.abs(ar-cal.ar)/cal.ar>.03)w.push('Esta foto tiene otra proporción que la foto de la regla: puede estar recortada o hecha con otra cámara, y la escala no sería fiable.')}if(!s.u)w.push('Sin calibración: solo hay recuentos, no densidad ni grosor. Calibra en «0 · Escala del dermatoscopio».');if(A.zoom)w.push(`Analizando la sección a resolución completa (×${fx(A.zoom.gain,1)}).`);if(!A.roi)w.push('Sin área definida: se usa la imagen entera, con el borde negro del campo. Define un área.');if(s.auto)w.push('Incluye sugerencias automáticas: revísalas.');if(A.demo)w.push('Imagen de ejemplo sintética.');
+  const w=[];if(A){if(cal&&cal.ar&&!A.demo&&!A.zoom){const W=A.src.width,H=A.src.height,ar=Math.max(W,H)/Math.min(W,H);if(Math.abs(ar-cal.ar)/cal.ar>.03)w.push('Esta foto tiene otra proporción que la foto de la regla: puede estar recortada o hecha con otra cámara, y la escala no sería fiable.')}if(!s.u)w.push('Sin calibración: solo hay recuentos, no densidad ni grosor. Calibra en «0 · Escala del dermatoscopio».');if(A.zoom)w.push(`Analizando la sección a resolución completa (×${fx(A.zoom.gain,1)}).`);if(!A.roi)w.push('Sin área definida: se usa la imagen entera, con el borde negro del campo. Define un área.');if(s.auto)w.push('Incluye sugerencias automáticas: revísalas.');if(A.demo)w.push('Imagen de ejemplo sintética.');}
   const bars=[['Vello',s.pV,'#e8ecee'],['Intermedio',s.pMid,'#7fd6dd'],['Terminal',s.pThick,'#19a7b4']];
-  const nl=(s.area?`pelos en ${fx(s.area,2)} cm²`:'pelos')+(!raz&&!s.n?' · márcalos o usa el análisis automático':'');
+  const nl=(s.area?`pelos en ${fx(s.area,2)} cm²`:'pelos')+(A&&!raz&&!s.n?' · márcalos o usa el análisis automático':'');
   const sec=raz?`<h3 class="bt">Fases del ciclo</h3><div class="phb"><i style="width:${s.pA||0}%;background:#16aef0"></i><i style="width:${s.pT||0}%;background:#f07c16"></i></div>
       <div class="phl"><div><b>${s.pA==null?'—':fx(s.pA)+'%'}</b><span><i class="dot" style="background:#16aef0"></i>Anágeno</span></div><div><b>${s.pT==null?'—':fx(s.pT)+'%'}</b><span><i class="dot" style="background:#f07c16"></i>Telógeno</span></div></div>
       <div class="tiles ph2">${tile(s.nte?fx(s.na/s.nte,1)+' : 1':(s.n?'sin telógenos':'—'),'Ratio anágeno : telógeno')}${tile(s.rate==null?'—':fx(s.rate,2)+' mm/día',s.rate==null&&s.meanL?'Velocidad: indica los días desde el rapado':'Velocidad de crecimiento'+(s.lSrc==='estimada'?' (estimada)':''))}</div>
@@ -667,11 +672,11 @@ function renderStats(){const box=$('#iStats');renderScalp();if(!A){box.innerHTML
     <p class="cuts">Vello &lt; ${cfg.c1} µm · Intermedio ${cfg.c1}–${cfg.c2} µm · Terminal ≥ ${cfg.c2} µm${s.nAll?` · n=${s.nAll}`:''}</p>
     ${sec}
     <h3 class="bt">Unidades y signos</h3>
-    <div class="tiles ph2">${tile(s.fuDens==null?(s.nu!=null?fx(s.nu):'—'):fx(s.fuDens),s.fuDens==null?'Unidades foliculares':'Unidades /cm²')}${tile(s.p1==null?'—':fx(s.p1,0)+' %','Unidades de 1 pelo')}${tile(fx(s.hpu,2),'Pelos por unidad')}${tile(String(Object.keys(SG).reduce((a,k)=>a+(s.sg[k]||0),0)),'Signos contados')}</div>
-    <details class="all"><summary>Todos los parámetros de ${e(S.zone.toLowerCase())}</summary><div class="rows">${R.map(r=>r[0]==='§'?`<div class="sub">${r[1]}</div>`:`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
+    <div class="tiles ph2">${tile(s.fuDens==null?(s.nu!=null?fx(s.nu):'—'):fx(s.fuDens),s.fuDens==null?'Unidades foliculares':'Unidades /cm²')}${tile(s.p1==null?'—':fx(s.p1,0)+' %','Unidades de 1 pelo')}${tile(fx(s.hpu,2),'Pelos por unidad')}${tile(A?String(Object.keys(SG).reduce((a,k)=>a+(s.sg[k]||0),0)):'—','Signos contados')}</div>
+    ${A?`<details class="all"><summary>Todos los parámetros de ${e(S.zone.toLowerCase())}</summary><div class="rows">${R.map(r=>r[0]==='§'?`<div class="sub">${r[1]}</div>`:`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
     <p class="hint">Azul: anágeno · naranja: telógeno · relleno: terminal · anillo: vello · líneas blancas: unidad folicular · rombos: signos.</p></details>
     ${w.map(t=>`<p class="warn">${e(t)}</p>`).join('')}
-    <div class="row"><button class="pri" id="bToZone">Pasar a medidas y hallazgos de ${e(S.zone.toLowerCase())}</button></div>`}
+    <div class="row"><button class="pri" id="bToZone">Pasar a medidas y hallazgos de ${e(S.zone.toLowerCase())}</button></div>`:''}`}
 $('#iStats').addEventListener('click',e=>{if(!e.target.closest('#bToZone')||!A)return;const s=stats();if(!s.n&&!Object.values(s.sg).some(Boolean)){msg('No hay pelos ni signos marcados');return}
   if(S.pat==='dif')S.M[S.zone]=Object.assign(S.M[S.zone]||{},toZone(s));
   const a=zf(S.zone),add=id=>{if(id&&!a.includes(id))a.push(id)};
@@ -827,7 +832,7 @@ function phReport(){const part=g=>{const got=[],miss=[];PH[g].s.forEach(([k,t,,,
     if(a.length){const m=[...new Set(a.map(p=>p.mag).filter(Boolean))];got.push(t.toLowerCase()+(a.length>1?` ×${a.length}`:'')+(m.length?` (${m.join(', ')})`:''))}else if(!opt)miss.push(t.toLowerCase())});
     return(got.length?got.join(', '):'ninguna')+(miss.length?`; faltan: ${miss.join(', ')}`:'')};
   return `Fotografías clínicas: ${part('clin')}. Fotografías tricoscópicas: ${part('tri')}.`}
-function renderImg(){useZone();$('#iEmpty').hidden=!!A;$('#zRes').hidden=!A;$('#zResZ').textContent='· '+S.zone.toLowerCase();cv.hidden=!A;['bUndo','bClear','bIImg','bIDel','bDetect'].forEach(i=>$('#'+i).hidden=!A);$('#pProt').value=U.prot;segVis();iHint();
+function renderImg(){useZone();$('#iEmpty').hidden=!!A;$('#zResZ').textContent='· '+S.zone.toLowerCase();cv.hidden=!A;['bUndo','bClear','bIImg','bIDel','bDetect'].forEach(i=>$('#'+i).hidden=!A);$('#pProt').value=U.prot;segVis();iHint();
   $('#calNow').textContent=cal?`lado largo de la foto ${fx(cal.fieldUm/1000,2)} mm${A&&umpx()?` · ${fx(umpx(),1)} µm por píxel`:''}`:'sin calibrar';$('#calNow').classList.toggle('no',!cal);
   if(!$('#scale').contains(document.activeElement)){$('#cField').value=cal?+(cal.fieldUm/1000).toFixed(2):'';$('#sC1').value=cfg.c1+', '+cfg.c2;$('#sHdd').value=cfg.hdd;$('#sFu').value=cfg.fu;$('#sRg').value=cfg.rgLen;$('#sLen').value=cfg.len;$('#sKy').value=cfg.ky;$('#sKr').value=cfg.kr;$('#sKs').value=cfg.ks;$('#sEry').value=cfg.eryT.join(', ');$('#sSc').value=cfg.scT.join(', ')}
   $('#roiMm').value=cfg.roiMm||'';$('#bZoomIn').hidden=!(A&&isC(A.roi)&&A.orig&&!A.zoom);$('#bZoomOut').hidden=!(A&&A.zoom);
