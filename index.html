@@ -130,6 +130,7 @@ td input.hi{border-color:var(--bad);border-width:2px}
 .zp button img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.zp button span{font-size:12px;padding:3px 6px;text-align:left;background:var(--soft);color:var(--mut)}
 .zp button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.zp button[aria-pressed=true] span{background:var(--acc);color:light-dark(#fff,#0b1214);font-weight:600}
 .lnk{min-height:0;padding:0;border:0;background:none;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer}
+.zcal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:14px}
 .tbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:0 0 16px}.tbar button{flex:0 1 auto}
 @media(max-width:600px){.tbar button{flex:1 1 0;padding:0 8px}.tbar .lg{display:none}}
 .tbar .dng{color:var(--bad);border-color:currentColor;background:var(--bg)}
@@ -243,7 +244,7 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
       <div id="daysBox" style="flex:0 1 150px"><label for="pDays">Días desde el rapado</label><input id="pDays" type="number" min="0" step="1" inputmode="numeric"></div>
     </div>
     <div class="row">
-      <div class="seg" data-k="mode"><button data-v="roi" aria-pressed="false">Área</button><button data-v="mark" aria-pressed="true">Marcar</button><button data-v="meas" aria-pressed="false">Grosor</button><button data-v="len" aria-pressed="false">Longitud</button><button data-v="sign" aria-pressed="false">Signos</button></div>
+      <div class="seg" data-k="mode"><button data-v="roi" aria-pressed="false">Área</button><button data-v="mark" aria-pressed="true">Marcar</button><button data-v="meas" aria-pressed="false">Grosor</button><button data-v="len" aria-pressed="false">Longitud</button><button data-v="sign" aria-pressed="false">Signos</button><button data-v="cal" aria-pressed="false">Regla</button></div>
       <div class="seg ph" data-k="phase"><button data-v="a" aria-pressed="true">Anágeno</button><button data-v="te" aria-pressed="false">Telógeno</button></div>
       <div class="seg" data-k="thick"><button data-v="t" aria-pressed="true">Terminal</button><button data-v="v" aria-pressed="false">Vello</button></div>
       <div class="seg" data-k="sign" id="signSeg" hidden><button data-v="ya" aria-pressed="true">Punto amarillo</button><button data-v="bd" aria-pressed="false">Punto negro</button><button data-v="ef" aria-pressed="false">Orificio vacío</button><button data-v="pp" aria-pressed="false">Peripilar</button><button data-v="ex" aria-pressed="false">Exclamación</button><button data-v="rd" aria-pressed="false">Punto rojo</button><button data-v="rg" aria-pressed="false">Recrecimiento</button></div>
@@ -251,9 +252,10 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
     </div>
     </div>
     <p class="hint" id="iHint"></p>
+    <div class="zcal" id="zCal" hidden><span id="zCalPx"></span><label class="inl">mm entre los puntos <input id="zCalMm" type="number" min="0.1" step="0.5" value="10" inputmode="decimal" style="width:80px"></label><button class="pri" id="zCalOne">Escala de esta foto</button><button id="zCalAll">Guardar como escala general</button></div>
     <div class="stage"><canvas id="cv" hidden></canvas><div class="empty" id="iEmpty"><b>Sin foto en esta zona</b><br>Añade su foto tricoscópica en «Fotografías» y aparecerá aquí para analizarla. También puedes marcar los hallazgos de abajo mirando con el dermatoscopio en directo.</div></div>
     <div class="row"><span class="inl">Zoom <input id="zoom" type="range" min="1" max="4" step="0.25" value="1"></span><button id="bZoomIn" class="pri" hidden>Analizar sección a resolución completa</button><button id="bZoomOut" hidden>Volver a la imagen completa</button><button id="bUndo">Deshacer</button><button id="bClear">Borrar marcas</button><button id="bIImg">Imagen anotada</button><button id="bIDel" hidden>Quitar foto</button></div>
-    <div class="row"><span class="inl">Sensibilidad pelos <input id="sens" type="range" min="4" max="35" value="14"></span><button id="bDetect" class="pri">Análisis automático</button><span class="inl">Área fija (diámetro o lado) <input id="roiMm" type="number" min="0" step="0.5" inputmode="decimal" style="width:80px"> mm</span></div>
+    <div class="row"><span class="inl">Sensibilidad pelos <input id="sens" type="range" min="4" max="35" value="14"></span><button id="bDetect" class="pri">Análisis automático</button><span class="inl" title="8 mm ≈ el campo que se ve con un videodermatoscopio a 20×">Área de análisis, Ø (8 ≈ campo de 20×) <input id="roiMm" type="number" min="0" step="0.5" inputmode="decimal" style="width:80px"> mm</span></div>
     <div class="zres" id="zRes"><h3 class="rt">Resultados <span id="zResZ"></span></h3>
       <div class="tgd" aria-label="Qué se dibuja sobre la foto"><label><input type="checkbox" id="vU" checked>Unidades</label><label><input type="checkbox" id="vT">Grosor</label><label><input type="checkbox" id="vS" checked>Signos</label></div>
       <div class="thumb"><canvas id="th" hidden></canvas><p id="thE">Sin imagen analizada</p><button id="bExp" hidden>Ampliar</button></div>
@@ -560,7 +562,8 @@ function renderZones(){$('#zones').innerHTML=zones().map(z=>`<button data-z="${e
 
 /* ---------- fototricograma por zona: mismo motor y mismas mediciones que «Fototricograma DL4» ---------- */
 const MAXS=4000,cv=$('#cv'),ctx=cv.getContext('2d');
-let cfg=Object.assign({rgLen:2,c1:30,c2:50,len:0.5,roiMm:11.3,hdd:60,fu:120,ky:8,kr:10,ks:12,eryT:[12,16,20],scT:[1,5,15]},LS.get('trc_cfg',{}));
+let cfg=Object.assign({rgLen:2,c1:30,c2:50,len:0.5,roiMm:8,hdd:60,fu:120,ky:8,kr:10,ks:12,eryT:[12,16,20],scT:[1,5,15]},LS.get('trc_cfg',{}));
+if(cfg.v!==2){cfg.roiMm=8;cfg.v=2;LS.set('trc_cfg',cfg)}
 let cal=LS.get('trc_cal',null);
 const IM={};let A=null;const C={pts:[]};
 function zStats(z){const k=A;A=IM[z];try{return stats()}finally{A=k}}
@@ -582,16 +585,17 @@ function roiPx(){const r=A.roi;if(!r)return A.src.width*A.src.height;return isC(
 function inRoi(m){const r=A.roi;if(!r)return true;if(isC(r))return(m.x-r.cx)**2+(m.y-r.cy)**2<=r.r*r.r;return m.x>=r.x&&m.x<=r.x+r.w&&m.y>=r.y&&m.y<=r.y+r.h}
 function segVis(){const un=U.prot==='sin';$('#signSeg').hidden=U.mode!=='sign';$('#shapeSeg').hidden=U.mode!=='roi';$('#imgCtl .seg.ph').hidden=un;$('#daysBox').hidden=un;$('#imgCtl [data-k=mode] [data-v=len]').hidden=un;
   $$('#imgCtl .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',U[g.dataset.k]===b.dataset.v)))}
-$$('#imgCtl .seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;U[g.dataset.k]=b.dataset.v;if(A)A.pend=null;C.pts=[];if(U.mode==='cal')$('#scale').open=true;segVis();iHint();draw()}));
+$$('#imgCtl .seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;U[g.dataset.k]=b.dataset.v;if(A)A.pend=null;C.pts=[];$('#zCal').hidden=true;segVis();iHint();draw()}));
 $('#pProt').addEventListener('change',()=>{U.prot=$('#pProt').value;LS.set('trc_prot',U.prot);if(U.prot==='sin'&&U.mode==='len')U.mode='mark';segVis();iHint();draw();renderStats()});
 $('#pDays').addEventListener('input',renderStats);
 ['vU','vT','vS'].forEach(id=>$('#'+id).addEventListener('change',()=>{draw();updThumb()}));$('#bExp').addEventListener('click',()=>$('#bIImg').click());
 function updThumb(){const th=$('#th');if(!A||cv.hidden||!cv.width){th.hidden=true;$('#thE').hidden=false;$('#bExp').hidden=true;return}th.hidden=false;$('#thE').hidden=true;$('#bExp').hidden=false;th.width=640;th.height=Math.round(640*cv.height/cv.width);th.getContext('2d').drawImage(cv,0,0,th.width,th.height)}
-function iHint(){$('#iHint').textContent=!A?'Carga la foto de la zona activa para contar, medir y analizar como en el Fototricograma.':{roi:U.roiShape==='circ'?(cfg.roiMm>0?`Toca el centro: círculo de ${fx(cfg.roiMm,1)} mm de diámetro.`:'Toca el centro del círculo y después su borde.'):(cfg.roiMm>0?`Toca el centro: cuadrado de ${fx(cfg.roiMm,1)} mm de lado.`:'Toca dos esquinas opuestas del área.'),mark:U.prot==='sin'?'Toca la emergencia de cada pelo para contarlo; toca una marca para quitarla. El análisis automático propone las emergencias: corrígelas.':'Toca un pelo para marcarlo con la fase y el tipo elegidos; toca una marca para quitarla.',meas:'Toca los dos bordes del tallo. El grosor se asigna a la marca más cercana.',len:'Toca la emergencia del pelo y luego su punta.',sign:'Elige el signo y tócalo para contarlo; toca un signo marcado para quitarlo.',cal:'Con la foto de una regla cargada, toca dos marcas separadas 5–10 mm, indica los mm en «0 · Escala del dermatoscopio» y guarda.'}[U.mode]}
+function iHint(){$('#iHint').textContent=!A?'Carga la foto de la zona activa para contar, medir y analizar como en el Fototricograma.':{roi:U.roiShape==='circ'?(cfg.roiMm>0?`Toca el centro: círculo de ${fx(cfg.roiMm,1)} mm de diámetro.`:'Toca el centro del círculo y después su borde.'):(cfg.roiMm>0?`Toca el centro: cuadrado de ${fx(cfg.roiMm,1)} mm de lado.`:'Toca dos esquinas opuestas del área.'),mark:U.prot==='sin'?'Toca la emergencia de cada pelo para contarlo; toca una marca para quitarla. El análisis automático propone las emergencias: corrígelas.':'Toca un pelo para marcarlo con la fase y el tipo elegidos; toca una marca para quitarla.',meas:'Toca los dos bordes del tallo. El grosor se asigna a la marca más cercana.',len:'Toca la emergencia del pelo y luego su punta.',sign:'Elige el signo y tócalo para contarlo; toca un signo marcado para quitarlo.',cal:'Si la regla del DL4 se ve en esta foto, toca dos marcas lo más separadas posible e indica los milímetros: la escala servirá solo para esta foto, o para todas si la guardas como general.'}[U.mode]}
 function setSrc(c,demo,im){IM[S.zone]=newA(c,demo,im);useZone();C.pts=[];render()}
+function defRoi(I){const keep=A;A=I;const u=umpx();if(u&&cfg.roiMm>0)I.roi=circ(I.src.width/2,I.src.height/2,cfg.roiMm*1000/u/2);A=keep}
 function loadImg(url,z,ok,pid,quiet){const im=new Image();
   im.onload=()=>{zLoad.delete(z);const k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    if(quiet&&S.zone!==z){IM[z]=newA(c,false,im);IM[z].pid=pid;renderZones();return}S.zone=z;IM[z]=newA(c,false,im);IM[z].pid=pid;useZone();C.pts=[];render();if(!quiet)msg(ok||'Foto cargada en '+z)};
+    if(quiet&&S.zone!==z){IM[z]=newA(c,false,im);IM[z].pid=pid;defRoi(IM[z]);renderZones();return}S.zone=z;IM[z]=newA(c,false,im);IM[z].pid=pid;defRoi(IM[z]);useZone();C.pts=[];render();if(!quiet)msg(ok||'Foto cargada en '+z)};
   im.onerror=()=>{zLoad.delete(z);msg('No se pudo abrir la imagen. Prueba a exportarla como JPEG.')};im.src=url}
 /* foto de cada zona: sale del apartado «Fotografías» */
 const zLoad=new Set();let zArm=null;
@@ -611,7 +615,7 @@ $('#bDemoImg').addEventListener('click',()=>{const c=document.createElement('can
   for(let i=0;i<8;i++){g.fillStyle='rgba(232,196,70,.95)';g.beginPath();g.arc(300+r()*1000,200+r()*800,8+r()*6,0,7);g.fill()}for(let i=0;i<5;i++){g.fillStyle='rgba(214,40,50,.9)';g.beginPath();g.arc(300+r()*1000,200+r()*800,5+r()*2,0,7);g.fill()}
   setSrc(c,true);msg('Imagen sintética: escala de ejemplo de 10 µm por píxel')});
 cv.addEventListener('click',e=>{if(!A)return;const p=ptc(e),R=rad();
-  if(U.mode==='cal'){if(A.zoom){msg('Vuelve a la imagen completa para calibrar');return}if(C.pts.length>=2)C.pts=[];C.pts.push(p);draw();if(C.pts.length===2){$('#scale').open=true;$('#scale').scrollIntoView({behavior:'smooth',block:'start'});$('#cMm').focus({preventScroll:true});msg(`${fx(Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y))} px entre los puntos: indica los mm y guarda la escala`)}return}
+  if(U.mode==='cal'){if(A.zoom){msg('Vuelve a la imagen completa para calibrar');return}if(C.pts.length>=2)C.pts=[];C.pts.push(p);draw();$('#zCal').hidden=C.pts.length!==2;if(C.pts.length===2){$('#zCalPx').textContent=`${fx(Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y))} px entre los puntos`;$('#zCalMm').focus({preventScroll:true});msg(`${fx(Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y))} px entre los puntos: indica los mm y guarda la escala`)}return}
   if(U.mode==='roi'&&U.roiShape==='circ'){
     if(cfg.roiMm>0){const u=umpx();if(!u){msg('Calibra antes de usar un área de tamaño fijo');return}snap();A.roi=circ(p.x,p.y,cfg.roiMm*1000/u/2)}
     else if(!A.pend)A.pend=p;else{const q=A.pend;A.pend=null;const rr=Math.hypot(p.x-q.x,p.y-q.y);if(rr<R*2){msg('Círculo demasiado pequeño');draw();return}snap();A.roi=circ(q.x,q.y,rr)}
@@ -676,7 +680,7 @@ function zRows(s,raz){return [['§','Densidad y ciclo'],['Pelos en el área',fx(
 function renderStats(){const box=$('#iStats');renderScalp();updThumb();const s=A?stats():{sg:{},sgd:{},u:1},raz=U.prot==='ras',e=x=>esc(x);
   const tile=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
   const R=zRows(s,raz);
-  const w=[];if(A){if(cal&&cal.ar&&!A.demo&&!A.zoom){const W=A.src.width,H=A.src.height,ar=Math.max(W,H)/Math.min(W,H);if(Math.abs(ar-cal.ar)/cal.ar>.03)w.push('Esta foto tiene otra proporción que la foto de la regla: puede estar recortada o hecha con otra cámara, y la escala no sería fiable.')}if(!s.u)w.push('Sin calibración: solo hay recuentos, no densidad ni grosor. Calibra en «0 · Escala del dermatoscopio».');if(A.zoom)w.push(`Analizando la sección a resolución completa (×${fx(A.zoom.gain,1)}).`);if(!A.roi)w.push('Sin área definida: se usa la imagen entera, con el borde negro del campo. Define un área.');if(s.auto)w.push('Incluye sugerencias automáticas: revísalas.');if(A.demo)w.push('Imagen de ejemplo sintética.');}
+  const w=[];if(A){if(A.ownScale)w.push(`Esta foto usa su propia escala, medida con su regla: ${fx(umpx(),2)} µm por píxel.`);if(cal&&cal.ar&&!A.demo&&!A.zoom&&!A.ownScale){const W=A.src.width,H=A.src.height,ar=Math.max(W,H)/Math.min(W,H);if(Math.abs(ar-cal.ar)/cal.ar>.03)w.push('Esta foto tiene otra proporción que la foto de la regla: puede estar recortada o hecha con otra cámara, y la escala no sería fiable.')}if(!s.u)w.push('Sin calibración: solo hay recuentos, no densidad ni grosor. Calibra en «0 · Escala del dermatoscopio».');if(A.zoom)w.push(`Analizando la sección a resolución completa (×${fx(A.zoom.gain,1)}).`);if(!A.roi)w.push('Sin área definida: se usa la imagen entera, con el borde negro del campo. Define un área.');if(s.auto)w.push('Incluye sugerencias automáticas: revísalas.');if(A.demo)w.push('Imagen de ejemplo sintética.');}
   const bars=[['Vello',s.pV,'#e8ecee'],['Intermedio',s.pMid,'#7fd6dd'],['Terminal',s.pThick,'#19a7b4']];
   const nl=(s.area?`pelos en ${fx(s.area,2)} cm²`:'pelos')+(A&&!raz&&!s.n?' · márcalos o usa el análisis automático':'');
   const sec=raz?`<h3 class="bt">Fases del ciclo</h3><div class="phb"><i style="width:${s.pA||0}%;background:#16aef0"></i><i style="width:${s.pT||0}%;background:#f07c16"></i></div>
@@ -800,18 +804,25 @@ function suggest(R){const u=umpx();if(!u)return[];const r=roiBox(),x0=Math.max(0
     const f=hit/H0.length;if(f>SUGT.tub)out.push({id:'tub',t:'Descamación perifolicular tubular',v:`${hit} de ${H0.length} emergencias (${fx(100*f,0)} %) con un collarete blanco alrededor del tallo`,ch:[['tub','Añadir']]})}
   return out}
 $('#bDetect').addEventListener('click',()=>{if(!A){msg('Carga antes una foto');return}if(!umpx()){msg('Calibra antes: el análisis necesita la escala');return}
-  msg('Analizando…');setTimeout(()=>{let R;try{R=autoAll()}catch(e){msg('No se pudo analizar la imagen: '+e.message);return}
+  const zm=A.orig&&!A.zoom&&isC(A.roi)&&A.k<.98&&zoomIn(true);if(zm)renderImg();
+  msg(zm?`Analizando la sección central a resolución completa (×${fx(A.zoom.gain,1)})…`:'Analizando…');setTimeout(()=>{let R;try{R=autoAll()}catch(e){msg('No se pudo analizar la imagen: '+e.message);return}
     snap();A.markers=A.markers.filter(m=>!(m.auto&&inRoi(m))).concat(R.hairs);A.signs=A.signs.filter(s=>!(s.auto&&inRoi(s))).concat(R.signs);A.ery=R.ery;A.scPct=R.scPct;try{A.sug=suggest(R)}catch(e){A.sug=null}
     draw();renderStats();const sc=Object.keys(SG).filter(t=>R.signs.some(s=>s.k===t)).map(t=>SG[t][0].toLowerCase()+' '+R.signs.filter(s=>s.k===t).length).join(', ');
     msg(U.prot==='sin'?`${R.hairs.length} emergencias${sc?', '+sc:''}. Revisa: quita las falsas y añade las que falten.`:`${R.hairs.length} pelos${sc?', '+sc:''}. Revisa y corrige.`)},40)});
-$('#bZoomIn').addEventListener('click',()=>{const r=A&&A.roi,u=umpx();if(!isC(r)||!A.orig){msg('Selecciona antes un área circular');return}if(!u){msg('Calibra antes');return}
-  const k=A.k;if(k>.98){msg('Esta foto ya está a resolución completa: no hay más detalle que recuperar.');return}
+function zoomIn(quiet){const r=A&&A.roi,u=umpx();if(!isC(r)||!A.orig){if(!quiet)msg('Selecciona antes un área circular');return false}if(!u){if(!quiet)msg('Calibra antes');return false}
+  const k=A.k;if(k>.98){if(!quiet)msg('Esta foto ya está a resolución completa: no hay más detalle que recuperar.');return false}
   const cxN=r.cx/k,cyN=r.cy/k,rN=r.r/k,dN=2*rN,s=Math.min(MAXS,Math.round(dN)),q=s/dN,c=document.createElement('canvas');c.width=s;c.height=s;
   const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,s,s);g.drawImage(A.orig,cxN-rN,cyN-rN,dN,dN,0,0,s,s);
   const ox=cxN-rN,oy=cyN-rN,T=o=>({...o,x:(o.x/k-ox)*q,y:(o.y/k-oy)*q});
   A.zoom={prev:{src:A.src,markers:A.markers.filter(m=>!inRoi(m)),signs:A.signs.filter(z=>!inRoi(z)),roi:A.roi,um:A.um},k,ox,oy,q,gain:q/k};
   A.markers=A.markers.filter(inRoi).map(T);A.signs=A.signs.filter(inRoi).map(T);A.um=u*k/q;A.src=c;A.roi={cx:s/2,cy:s/2,r:s/2-1};A.meas=[];A.hist=[];A.pend=null;
-  renderImg();msg(`Sección a resolución completa: ×${fx(q/k,1)} píxeles reales. Repite aquí el análisis automático.`)});
+  if(!quiet){renderImg();msg(`Sección a resolución completa: ×${fx(q/k,1)} píxeles reales. Repite aquí el análisis automático.`)}return true}
+$('#bZoomIn').addEventListener('click',()=>zoomIn());
+const zcPx=()=>Math.hypot(C.pts[0].x-C.pts[1].x,C.pts[0].y-C.pts[1].y);
+$('#zCalOne').addEventListener('click',()=>{if(!A||C.pts.length!==2)return;const mm=num($('#zCalMm').value),px=zcPx();if(!(mm>0)||px<20){msg('Indica los mm y marca dos puntos más separados');return}
+  A.um=mm*1000/px;A.ownScale=true;C.pts=[];$('#zCal').hidden=true;U.mode='mark';if(!A.zoom)defRoi(A);renderImg();msg(`Escala propia de esta foto: ${fx(A.um,2)} µm por píxel`)});
+$('#zCalAll').addEventListener('click',()=>{if(!A||C.pts.length!==2)return;const mm=num($('#zCalMm').value),px=zcPx();if(!(mm>0)||px<20){msg('Indica los mm y marca dos puntos más separados');return}
+  const W=A.src.width,H=A.src.height;cal={fieldUm:mm*1000/px*Math.max(W,H),basis:'long',date:today(),ar:Math.max(W,H)/Math.min(W,H)};LS.set('trc_cal',cal);A.um=null;A.ownScale=false;C.pts=[];$('#zCal').hidden=true;U.mode='mark';defRoi(A);renderImg();msg('Escala general guardada a partir de esta foto')});
 $('#bZoomOut').addEventListener('click',()=>{const Z=A&&A.zoom;if(!Z)return;const inv=o=>({...o,x:(o.x/Z.q+Z.ox)*Z.k,y:(o.y/Z.q+Z.oy)*Z.k});
   A.markers=Z.prev.markers.concat(A.markers.map(inv));A.signs=Z.prev.signs.concat(A.signs.map(inv));A.src=Z.prev.src;A.roi=Z.prev.roi;A.um=Z.prev.um;A.zoom=null;A.meas=[];A.hist=[];A.pend=null;renderImg()});
 $('#bUndo').addEventListener('click',()=>{if(!A)return;const h=A.hist.pop();if(!h){msg('Nada que deshacer');return}const o=JSON.parse(h);A.markers=o.m;A.signs=o.s||[];A.roi=o.r;A.meas=o.me;A.pend=null;draw();renderStats()});
@@ -866,7 +877,7 @@ $('#bAll').addEventListener('click',async()=>{const btn=$('#bAll');if(btn.disabl
   phAllArm=false;btn.disabled=true;const keep=S.zone,done=[],fail=[];
   for(const j of jobs){btn.textContent=`Analizando ${j.z.toLowerCase()}…`;await new Promise(r=>setTimeout(r,30));
     try{const im=await imgFrom(j.p.url),k=Math.min(1,MAXS/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      IM[j.z]=newA(c,false,im);IM[j.z].pid=j.p.id;A=IM[j.z];const u=umpx();A.roi=cfg.roiMm>0?circ(c.width/2,c.height/2,cfg.roiMm*1000/u/2):circ(c.width/2,c.height/2,Math.min(c.width,c.height)*.4);
+      const prevI=IM[j.z];IM[j.z]=newA(c,false,im);IM[j.z].pid=j.p.id;A=IM[j.z];if(prevI&&prevI.pid===j.p.id&&prevI.ownScale){A.um=prevI.zoom?prevI.zoom.prev.um:prevI.um;A.ownScale=true}const u=umpx();A.roi=cfg.roiMm>0?circ(c.width/2,c.height/2,cfg.roiMm*1000/u/2):circ(c.width/2,c.height/2,Math.min(c.width,c.height)*.4);if(A.k<.98)zoomIn(true);
       const R=autoAll();A.markers=R.hairs;A.signs=R.signs;A.ery=R.ery;A.scPct=R.scPct;try{A.sug=suggest(R)}catch(e){A.sug=null}const s=stats();if(s.n||Object.values(s.sg).some(Boolean))passZone(j.z,s);done.push(j.z.toLowerCase())}catch(e){fail.push(j.z.toLowerCase())}}
   S.zone=keep;btn.disabled=false;btn.textContent='Analizar todas las fotos tricoscópicas';render();
   const noOcc=S.pat==='dif'&&!seen.has('Occipital');
