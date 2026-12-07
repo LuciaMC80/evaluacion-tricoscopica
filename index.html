@@ -255,7 +255,7 @@ details.scale.blk{padding:0 16px}details.scale.blk>summary{font-size:20px;font-w
     <div class="zcal" id="zCal" hidden><span id="zCalPx"></span><label class="inl">mm entre los puntos <input id="zCalMm" type="number" min="0.1" step="0.5" value="10" inputmode="decimal" style="width:80px"></label><button class="pri" id="zCalOne">Escala de esta foto</button><button id="zCalAll">Guardar como escala general</button></div>
     <div class="stage"><canvas id="cv" hidden></canvas><div class="empty" id="iEmpty"><b>Sin foto en esta zona</b><br>Añade su foto tricoscópica en «Fotografías» y aparecerá aquí para analizarla. También puedes marcar los hallazgos de abajo mirando con el dermatoscopio en directo.</div></div>
     <div class="row"><span class="inl">Zoom <input id="zoom" type="range" min="1" max="4" step="0.25" value="1"></span><button id="bZoomIn" class="pri" hidden>Analizar sección a resolución completa</button><button id="bZoomOut" hidden>Volver a la imagen completa</button><button id="bUndo">Deshacer</button><button id="bClear">Borrar marcas</button><button id="bIImg">Imagen anotada</button><button id="bIDel" hidden>Quitar foto</button></div>
-    <div class="row"><span class="inl">Sensibilidad pelos <input id="sens" type="range" min="4" max="35" value="14"></span><button id="bDetect" class="pri">Análisis automático</button><span class="inl" title="8 mm ≈ el campo que se ve con un videodermatoscopio a 20×">Área de análisis, Ø (8 ≈ campo de 20×) <input id="roiMm" type="number" min="0" step="0.5" inputmode="decimal" style="width:80px"> mm</span></div>
+    <div class="row"><span class="inl">Sensibilidad pelos <input id="sens" type="range" min="4" max="35" value="14"></span><button id="bDetect" class="pri">Análisis automático</button><span class="inl" title="Círculo central de 11,3 mm de diámetro = 1 cm²: la densidad se lee directamente por cm²">Área de análisis, Ø (11,3 = 1 cm²) <input id="roiMm" type="number" min="0" step="0.5" inputmode="decimal" style="width:80px"> mm</span></div>
     <div class="zres" id="zRes"><h3 class="rt">Resultados <span id="zResZ"></span></h3>
       <div class="tgd" aria-label="Qué se dibuja sobre la foto"><label><input type="checkbox" id="vU" checked>Unidades</label><label><input type="checkbox" id="vT">Grosor</label><label><input type="checkbox" id="vS" checked>Signos</label></div>
       <div class="thumb"><canvas id="th" hidden></canvas><p id="thE">Sin imagen analizada</p><button id="bExp" hidden>Ampliar</button></div>
@@ -562,8 +562,8 @@ function renderZones(){$('#zones').innerHTML=zones().map(z=>`<button data-z="${e
 
 /* ---------- fototricograma por zona: mismo motor y mismas mediciones que «Fototricograma DL4» ---------- */
 const MAXS=4000,cv=$('#cv'),ctx=cv.getContext('2d');
-let cfg=Object.assign({rgLen:2,c1:30,c2:50,len:0.5,roiMm:8,hdd:60,fu:120,ky:8,kr:10,ks:12,eryT:[12,16,20],scT:[1,5,15]},LS.get('trc_cfg',{}));
-if(cfg.v!==2){cfg.roiMm=8;cfg.v=2;LS.set('trc_cfg',cfg)}
+let cfg=Object.assign({rgLen:2,c1:30,c2:50,len:0.5,roiMm:11.3,hdd:60,fu:120,ky:8,kr:10,ks:12,eryT:[12,16,20],scT:[1,5,15]},LS.get('trc_cfg',{}));
+if(cfg.v!==3){cfg.roiMm=11.3;cfg.v=3;LS.set('trc_cfg',cfg)}
 let cal=LS.get('trc_cal',null);
 const IM={};let A=null;const C={pts:[]};
 function zStats(z){const k=A;A=IM[z];try{return stats()}finally{A=k}}
